@@ -8,6 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
@@ -73,6 +74,12 @@ class UserController extends Controller
 
         // is_admin is not in the validated data, so it cannot be changed here
         $user->update($data);
+
+        // Managers are not project members or task assignees, so remove any old links
+        if (isset($data['role']) && $data['role'] === 'manager') {
+            DB::table('project_user')->where('user_id', $user->id)->delete();
+            DB::table('task_user')->where('user_id', $user->id)->delete();
+        }
 
         return response()->json($user);
     }

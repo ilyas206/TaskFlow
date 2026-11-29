@@ -20,7 +20,11 @@ class TaskDueSoon extends Notification
 
         // The manager gets the assignees' names, so he knows whom to follow up with
         $isManager = $notifiable->id === $this->task->project->manager_id;
-        $assignees = $this->task->assignees->pluck('name')->implode(', ');
+        // The manager is excluded: he is the one being told, so he is not listed as an assignee
+        $assignees = $this->task->assignees
+            ->reject(fn ($user) => $user->id === $this->task->project->manager_id)
+            ->pluck('name')
+            ->implode(', ');
 
         $message = $overdue
             ? "« {$this->task->title} » est en retard (échéance : {$this->task->due_date->format('d/m/Y')})."

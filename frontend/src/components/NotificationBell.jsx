@@ -15,7 +15,7 @@ export default function NotificationBell() {
   const { data } = useQuery({
     queryKey: notificationKeys.all,
     queryFn: notificationsApi.list,
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
   })
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: notificationKeys.all })
