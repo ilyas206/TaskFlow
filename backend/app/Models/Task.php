@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
@@ -45,6 +46,23 @@ class Task extends Model
     public function isAssignedTo(User $user): bool
     {
         return $this->assignees()->whereKey($user->id)->exists();
+    }
+
+    // The history of the task, newest first
+    public function events(): HasMany
+    {
+        return $this->hasMany(TaskEvent::class)->latest('id');
+    }
+
+    // Records one entry in the task's history. $actor may be null for system actions.
+    public function recordEvent(?User $actor, string $type, array $data = [], ?string $body = null): TaskEvent
+    {
+        return $this->events()->create([
+            'user_id' => $actor?->id,
+            'type' => $type,
+            'data' => $data ?: null,
+            'body' => $body,
+        ]);
     }
 
     // Overdue means: the due date has passed, and the task is not in a done column

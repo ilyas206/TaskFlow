@@ -7,6 +7,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\TaskEventController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -24,7 +25,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // "my-tasks" must come before "tasks/{task}"
     Route::get('/tasks/my-tasks', [TaskController::class, 'myTasks']);
     Route::get('/tasks/{task}', [TaskController::class, 'show']);
+    Route::get('/tasks/{task}/events', [TaskController::class, 'events']);
+    Route::post('/tasks/{task}/comments', [TaskController::class, 'comment']);
     Route::patch('/tasks/{task}/move', [TaskController::class, 'move']);
+    Route::put('/task-events/{event}', [TaskEventController::class, 'update']);
+    Route::delete('/task-events/{event}', [TaskEventController::class, 'destroy']);
 
     Route::get('/dashboard/employee', [DashboardController::class, 'employee']);
     Route::get('/dashboard/projects/{project}', [DashboardController::class, 'project']);

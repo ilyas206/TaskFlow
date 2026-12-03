@@ -2,30 +2,12 @@ import { useDraggable } from '@dnd-kit/core'
 import { CalendarDays, Pencil, Trash2 } from 'lucide-react'
 import { formatDate } from '../lib/format'
 import { priorityLabels } from '../lib/labels'
+import { getAvatarColor, initials } from '../lib/taskEvents'
 
 const priorityStyles = {
-  low: 'bg-surface text-muted',
+  low: 'bg-green-50 text-green-700',
   medium: 'bg-yellow-50 text-yellow-700',
   high: 'bg-red-50 text-red-600',
-}
-
-const assigneeColors = [
-  'bg-brand-100 text-brand-700',
-  'bg-blue-100 text-blue-700',
-  'bg-green-100 text-green-700',
-  'bg-purple-100 text-purple-700',
-  'bg-pink-100 text-pink-700',
-  'bg-yellow-100 text-yellow-700',
-]
-
-function getAssigneeColor(assignee) {
-  const identifier = String(assignee.id ?? assignee.name)
-  const hash = Array.from(identifier).reduce(
-    (value, character) => (value * 31 + character.charCodeAt(0)) >>> 0,
-    0,
-  )
-
-  return assigneeColors[hash % assigneeColors.length]
 }
 
 // One card on the board. The card is draggable only when the user is allowed to move it.
@@ -92,9 +74,10 @@ export default function TaskCard({ task, draggable, canManage, onEdit, onDelete 
                 key={assignee.id ?? assignee.name}
                 title={assignee.name}
                 aria-label={assignee.name}
-                className={`flex size-7 items-center justify-center rounded-md text-xs font-semibold ${getAssigneeColor(assignee)}`}
+                className="flex size-7 items-center justify-center rounded-full text-xs font-semibold text-white"
+                style={{ backgroundColor: getAvatarColor(assignee.id ?? assignee.name) }}
               >
-                {assignee.name.charAt(0).toLocaleUpperCase()}
+                {initials(assignee.name)}
               </span>
             ))
           ) : (

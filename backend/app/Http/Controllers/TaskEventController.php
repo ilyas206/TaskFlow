@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\TaskEvent;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class TaskEventController extends Controller
+{
+    // Only the author can edit a comment
+    public function update(Request $request, TaskEvent $event): JsonResponse
+    {
+        abort_unless($event->type === 'comment', 422, 'Only comments can be edited.');
+        abort_unless($event->user_id === $request->user()->id, 403, 'You can only edit your own comments.');
+
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $event->update([
+            'body' => trim($data['body']),
+            'edited_at' => now(),
+        ]);
+
+        return response()->json($event->load('user:id,name'));
+    }
+
+    // The author can delete a comment, and so can the manager of the project
+    public function destroy(Request $request, TaskEvent $event): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_unless($event->type === 'comment', 422, 'Only comments can be deleted.');
+
+        $isAuthor = $event->user_id === $user->id;
+        $isProjectManager = $event->task->project->isOwnedBy($user);
+
+        abort_unless($isAuthor || $isProjectManager, 403, 'You cannot delete this comment.');
+
+        // Log the deletion before removing the comment. The comment's text is not kept,
+        // only the author's name, so the history stays short and respectful.
+        $event->task->recordEvent($user, 'comment_deleted', [
+            'author' => $event->user?->name,
+            'self' => $isAuthor,
+        ]);
+
+        $event->delete();
+
+        return response()->json(['message' => 'Comment deleted.']);
+    }
+}

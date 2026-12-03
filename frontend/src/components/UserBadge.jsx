@@ -1,11 +1,19 @@
 import { User, UserShield, UserStar } from "lucide-react";
 import { roleLabels } from "../lib/labels";
 
-export default function UserBadge({user}){
+export default function UserBadge({ user, compact = false, overlay = false }) {
+    const sizeClass = compact
+        ? overlay
+            ? 'size-4 rounded-full border-2 border-card'
+            : 'size-6 rounded-md'
+        : 'size-8 rounded-xl'
+    const positionClass = overlay ? 'absolute -bottom-1 -right-1 z-10' : ''
+    const iconSize = compact ? (overlay ? 8 : 12) : 16
+
     return(
         <span
             title={user.is_admin ? 'Administrateur' : roleLabels[user.role]}
-            className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${
+            className={`flex shrink-0 items-center justify-center ${sizeClass} ${positionClass} ${
             user.is_admin
                 ? 'bg-amber-100 text-amber-700'
                 : user.role === 'manager'
@@ -14,11 +22,11 @@ export default function UserBadge({user}){
             }`}
         >
             {user.is_admin ? (
-            <UserShield size={16} aria-hidden="true" />
+            <UserShield size={iconSize} aria-hidden="true" />
             ) : user.role === 'manager' ? (
-            <UserStar size={16} aria-hidden="true" />
+            <UserStar size={iconSize} aria-hidden="true" />
             ) : (
-            <User size={16} aria-hidden="true" />
+            <User size={iconSize} aria-hidden="true" />
             )}
         </span>
     )

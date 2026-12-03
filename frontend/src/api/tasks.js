@@ -5,6 +5,8 @@ export const taskKeys = {
   all: ['tasks'],
   project: (projectId) => ['tasks', 'project', projectId],
   mine: ['tasks', 'mine'],
+  detail: (id) => ['tasks', 'detail', id],
+  events: (id) => ['tasks', 'events', id],
 }
 
 export const tasksApi = {
@@ -17,6 +19,11 @@ export const tasksApi = {
   move: (taskId, boardColumnId) =>
     api.patch(`/tasks/${taskId}/move`, { board_column_id: boardColumnId }).then((res) => res.data),
   remove: (taskId) => api.delete(`/tasks/${taskId}`).then((res) => res.data),
+  get: (taskId) => api.get(`/tasks/${taskId}`).then((res) => res.data),
+  events: (taskId) => api.get(`/tasks/${taskId}/events`).then((res) => res.data),
+  addComment: (taskId, body) => api.post(`/tasks/${taskId}/comments`, { body }).then((res) => res.data),
+  updateComment: (eventId, body) => api.put(`/task-events/${eventId}`, { body }).then((res) => res.data),
+  deleteComment: (eventId) => api.delete(`/task-events/${eventId}`).then((res) => res.data),
 }
 
 // Task changes also change the dashboard numbers

@@ -1,0 +1,268 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { MessageSquareText, TextAlignStart, X } from 'lucide-react'
+import { columnKeys, columnsApi } from '../api/columns'
+import { taskKeys, tasksApi } from '../api/tasks'
+import { useAuth } from '../context/AuthContext'
+import { useTaskMutations } from '../hooks/useTaskMutations'
+import { getErrorMessage } from '../lib/errors'
+import { formatDate } from '../lib/format'
+import { priorityLabels } from '../lib/labels'
+import { queryClient } from '../lib/queryClient'
+import { getAvatarColor, initials } from '../lib/taskEvents'
+import TaskActivity from './TaskActivity'
+import Loader from './Loader'
+import tasksImg from '../assets/tasks_not_loaded.png'
+
+const priorityStyles = {
+  low: 'bg-green-50 text-green-700',
+  medium: 'bg-yellow-50 text-yellow-700',
+  high: 'bg-red-50 text-red-600',
+}
+
+// Task details on the left, comments and activity on the right
+export default function TaskDetailModal({ taskId, projectId, onClose }) {
+  const { user, isManager } = useAuth()
+  const [comment, setComment] = useState('')
+
+  const taskQuery = useQuery({
+    queryKey: taskKeys.detail(taskId),
+    queryFn: () => tasksApi.get(taskId),
+  })
+
+  const eventsQuery = useQuery({
+    queryKey: taskKeys.events(taskId),
+    queryFn: () => tasksApi.events(taskId),
+  })
+
+  // Shares the board's cache, so no extra request is made if the board is open
+  const columnsQuery = useQuery({
+    queryKey: columnKeys.list(projectId),
+    queryFn: () => columnsApi.list(projectId),
+  })
+
+  const mutations = useTaskMutations(projectId)
+
+  const addComment = useMutation({
+    mutationFn: (body) => tasksApi.addComment(taskId, body),
+    onSuccess: () => {
+      setComment('')
+      queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) })
+    },
+  })
+
+  const updateComment = useMutation({
+    mutationFn: ({ id, body }) => tasksApi.updateComment(id, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) }),
+  })
+
+  const deleteComment = useMutation({
+    mutationFn: (id) => tasksApi.deleteComment(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) }),
+  })
+
+  // Close with the Escape key
+  useEffect(() => {
+    function handleKey(event) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [onClose])
+
+  const task = taskQuery.data
+  const columns = columnsQuery.data ?? []
+
+  // Managers and assignees can move the task and comment on it
+  const isAssignee = task?.assignees?.some((assignee) => assignee.id === user?.id)
+  const canAct = isManager || isAssignee
+
+  function handleSubmitComment(event) {
+    event.preventDefault()
+    const body = comment.trim()
+    if (body) addComment.mutate(body)
+  }
+
+  function handleCommentKeyDown(event) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    if (comment.trim() && !addComment.isPending) event.currentTarget.form.requestSubmit()
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-6"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(event) => event.stopPropagation()}
+        className="grid max-h-[90vh] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl bg-card shadow-xl lg:grid-cols-[1.3fr_1fr]"
+      >
+        {!task ? (
+          <div className="col-span-full">
+            {taskQuery.isError ?
+              <div className="flex flex-col items-center justify-center py-10">
+                <img src={tasksImg} className="w-72 mb-5" />
+                <p className="text-muted">Impossible de charger la tâche.</p>
+              </div> 
+            : <div className="flex h-72 items-center justify-center">
+              <Loader />
+            </div>}
+          </div>
+        ) : (
+          <>
+            <header className="col-span-full flex items-center justify-between gap-4 border-b border-surface px-6 py-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-4">
+                <div className="flex min-w-0 items-center gap-2 rounded-xl bg-surface px-3 py-2">
+                  <span className="text-xs font-medium text-muted">Projet</span>
+                  <span className="max-w-80 truncate text-sm font-semibold text-ink" title={task.project?.name}>
+                    {task.project?.name || '—'}
+                  </span>
+                </div>
+                <div className="flex min-w-0 items-center gap-2 rounded-xl text-brand-700 bg-brand-50 px-3 py-2">
+                  <span className="text-xs font-medium">Manager</span>
+                  <span className="max-w-80 truncate text-sm font-semibold">
+                    {task.project?.manager?.name || '—'}
+                  </span>
+                </div>
+                <div className={`flex items-center gap-2 rounded-xl px-3 py-2 ${priorityStyles[task.priority]}`}>
+                  <span className="text-xs font-medium">Priorité</span>
+                  <span className="text-sm font-semibold">{priorityLabels[task.priority] || '—'}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                title="Fermer"
+                aria-label="Fermer"
+                className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface hover:text-ink"
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            {/* Left: details */}
+            <section className="flex max-h-[75vh] flex-col gap-5 overflow-y-auto p-6">
+              <h2 className="text-2xl font-bold text-ink">{task.title}</h2>
+
+              <dl className="grid grid-cols-2 gap-4 text-sm">
+                <Detail label="Début" value={formatDate(task.start_date)} />
+                <Detail
+                  label="Échéance"
+                  value={`${formatDate(task.due_date)}${task.is_overdue ? ' · En retard' : ''}`}
+                  danger={task.is_overdue}
+                />
+              </dl>
+
+              <div>
+                <label
+                  htmlFor="task-column"
+                  className="mb-2 block text-sm font-semibold text-ink"
+                >
+                  Colonne
+                </label>
+                <select
+                  id="task-column"
+                  value={task.board_column?.id ?? ''}
+                  disabled={!canAct || mutations.move.isPending}
+                  onChange={(event) =>
+                    mutations.move.mutate({ id: task.id, boardColumnId: Number(event.target.value) })
+                  }
+                  className="max-w-48 rounded-xl border border-gray-200 bg-card px-3 py-2 text-sm font-semibold text-brand-700 outline-none focus:border-brand-500 disabled:bg-surface disabled:text-muted"
+                >
+                  {columns.map((column) => (
+                    <option key={column.id} value={column.id}>
+                      {column.name}
+                    </option>
+                  ))}
+                </select>
+                {mutations.move.isError && (
+                  <p className="mt-2 text-sm text-red-600">{getErrorMessage(mutations.move.error)}</p>
+                )}
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-sm font-semibold text-ink">Employés assignés</h3>
+                {task.assignees.length === 0 ? (
+                  <p className="text-sm text-muted">Non assignée.</p>
+                ) : (
+                  <ul className="flex flex-wrap gap-2">
+                    {task.assignees.map((assignee) => (
+                      <li
+                        key={assignee.id}
+                        className="flex items-center gap-2 rounded-full bg-brand-50 py-1 pl-1 pr-3 text-sm font-medium text-brand-700"
+                      >
+                        <span
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white"
+                          style={{ backgroundColor: getAvatarColor(assignee.id) }}
+                        >
+                          {initials(assignee.name)}
+                        </span>
+                        {assignee.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div>
+                <div className='flex items-center gap-3 mb-2'>
+                    <TextAlignStart size={16} />
+                    <h3 className="text-sm font-semibold text-ink">Description</h3>
+                </div>
+                <p className="whitespace-pre-line text-sm text-muted">
+                  {task.description || 'Aucune description.'}
+                </p>
+              </div> 
+            </section>
+
+            {/* Right: comments and activity */}
+            <section className="flex min-h-0 flex-col gap-4 overflow-y-auto border-t border-surface bg-surface/60 p-8 lg:border-l lg:border-t-0">
+              <div className='flex items-center gap-3'>
+                <MessageSquareText size={18} />
+                <h3 className="font-semibold text-ink">Commentaires et activité</h3>
+              </div>
+
+              {canAct && (
+                <form onSubmit={handleSubmitComment} className="flex flex-col gap-2">
+                  <textarea
+                    rows={1}
+                    maxLength={2000}
+                    value={comment}
+                    onChange={(event) => setComment(event.target.value)}
+                    onKeyDown={handleCommentKeyDown}
+                    placeholder="Écrire un commentaire..."
+                    className="rounded-xl border border-gray-200 bg-card px-4 py-3 text-sm outline-none focus:border-brand-500"
+                  />
+                  {addComment.isError && (
+                    <p className="text-sm text-red-600">{getErrorMessage(addComment.error)}</p>
+                  )}
+                </form>
+              )}
+
+              <TaskActivity
+                events={eventsQuery.data ?? []}
+                isPending={eventsQuery.isPending}
+                isError={eventsQuery.isError}
+                canModerate={task.project?.manager_id === user?.id}
+                onUpdateComment={(id, body) => updateComment.mutateAsync({ id, body })}
+                onDeleteComment={(id) => deleteComment.mutate(id)}
+              />
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Detail({ label, value, danger = false }) {
+  return (
+    <div className={`rounded-2xl p-4 ${danger ? 'bg-red-50 text-red-600' : 'bg-surface text-ink'}`}>
+      <dt className={`text-xs font-medium ${danger ? 'text-red-600' : 'text-muted'}`}>{label}</dt>
+      <dd className="mt-1 font-semibold">{value || '—'}</dd>
+    </div>
+  )
+}

@@ -185,9 +185,9 @@ export default function UsersPage() {
                         <p className="truncate font-medium text-ink">
                         {user.name}
                         {isSelf && (
-                            <span className="ml-2 inline-flex align-middle rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
+                          <span className="ml-2 inline-flex align-middle rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
                             Vous
-                            </span>
+                          </span>
                         )}
                         </p>
                         <p className="truncate text-sm text-muted">{user.email}</p>

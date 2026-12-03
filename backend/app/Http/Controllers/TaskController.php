@@ -70,6 +70,10 @@ class TaskController extends Controller
             $task->assignees()->sync($assigneeIds);
         });
 
+        $actor = $request->user();
+        $task->recordEvent($actor, 'created');
+        $this->logAssignments($task, $actor, array_map('intval', $assigneeIds), []);
+
         // Every assignee of a new task is notified
         $this->notifyAssignees($task, $request->user(), $assigneeIds);
 
@@ -80,12 +84,12 @@ class TaskController extends Controller
     {
         $user = $request->user();
         abort_unless(
-            $task->project->isOwnedBy($user) || $task->isAssignedTo($user),
+            $task->project->isOwnedBy($user) || $task->project->hasMember($user),
             403,
             'You do not have access to this task.'
         );
 
-        return response()->json($this->withRelations($task->load('project:id,name')));
+        return response()->json($this->withRelations($task->load('project:id,name,manager_id', 'project.manager:id,name')));
     }
 
     public function update(Request $request, Task $task): JsonResponse
@@ -105,6 +109,8 @@ class TaskController extends Controller
 
         $previousDueDate = $task->due_date?->toDateString();
 
+        $fromColumn = $task->boardColumn()->first();
+
         $task->fill($data);
         $this->ensureValidDates($task);
 
@@ -121,6 +127,35 @@ class TaskController extends Controller
 
         if ($previousDueDate !== $task->due_date?->toDateString()) {
             $this->notifyDueDateChanged($task, $request->user());
+        }
+
+        $actor = $request->user();
+
+        if ($assigneeIds !== null) {
+            $this->logAssignments(
+                $task,
+                $actor,
+                array_map('intval', array_values(array_diff($assigneeIds, $previousIds))),
+                array_map('intval', array_values(array_diff($previousIds, $assigneeIds)))
+            );
+        }
+
+        // A column change made through the edit form is logged as a move too
+        $toColumn = $task->boardColumn()->first();
+        if ($fromColumn?->id !== $toColumn?->id) {
+            $task->recordEvent($actor, 'moved', [
+                'from' => $fromColumn?->name,
+                'to' => $toColumn?->name,
+            ]);
+        }
+
+        // Due-date changes are logged too, including when the date is removed
+        $newDueDate = $task->due_date?->toDateString();
+        if ($previousDueDate !== $newDueDate) {
+            $task->recordEvent($actor, 'due_changed', [
+                'from' => $previousDueDate,
+                'to' => $newDueDate,
+            ]);
         }
 
         return response()->json($this->withRelations($task));
@@ -143,9 +178,70 @@ class TaskController extends Controller
             ],
         ]);
 
+        $fromColumn = $task->boardColumn()->first();
         $task->update($data);
+        $toColumn = $task->boardColumn()->first();
+
+        if ($fromColumn?->id !== $toColumn?->id) {
+            $task->recordEvent($user, 'moved', [
+                'from' => $fromColumn?->name,
+                'to' => $toColumn?->name,
+            ]);
+        }
 
         return response()->json($this->withRelations($task));
+    }
+
+    // The activity of a task: visible to the project's manager and members
+    public function events(Request $request, Task $task): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $task->project->isOwnedBy($user) || $task->project->hasMember($user),
+            403,
+            'You do not have access to this task.'
+        );
+
+        return response()->json($task->events()->with('user:id,name')->limit(100)->get());
+    }
+
+    // Comments: only the project's manager and the task's assignees
+    public function comment(Request $request, Task $task): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $task->project->isOwnedBy($user) || $task->isAssignedTo($user),
+            403,
+            'Only the manager and the assignees can comment.'
+        );
+
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $event = $task->recordEvent($user, 'comment', [], trim($data['body']));
+
+        return response()->json($event->load('user:id,name'), 201);
+    }
+
+    // Writes one history entry per added or removed assignee
+    private function logAssignments(Task $task, User $actor, array $added, array $removed): void
+    {
+        $users = User::whereIn('id', array_merge($added, $removed))
+            ->get(['id', 'name'])
+            ->keyBy('id');
+
+        foreach ($added as $id) {
+            if ($user = $users->get($id)) {
+                $task->recordEvent($actor, 'assigned', ['user_id' => $user->id, 'name' => $user->name]);
+            }
+        }
+
+        foreach ($removed as $id) {
+            if ($user = $users->get($id)) {
+                $task->recordEvent($actor, 'unassigned', ['user_id' => $user->id, 'name' => $user->name]);
+            }
+        }
     }
 
     public function destroy(Request $request, Task $task): JsonResponse

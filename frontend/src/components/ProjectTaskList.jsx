@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Dot, LayoutGrid, Play, Plus, Square, SquareKanban } from 'lucide-react'
+import { Dot, LayoutGrid, Play, Plus, Square, SquareKanban, Eye } from 'lucide-react'
 import { taskKeys, tasksApi } from '../api/tasks'
 import { formatDate } from '../lib/format'
 import { columnKeys, columnsApi } from '../api/columns'
@@ -10,6 +10,7 @@ import { useTaskMutations } from '../hooks/useTaskMutations'
 import { getErrorMessage } from '../lib/errors'
 import TaskForm from './TaskForm'
 import Loader from './Loader'
+import TaskDetailModal from './TaskDetailModal'
 import tasksImg from '../assets/tasks_not_loaded.png'
 
 // Task cards shown on the project detail page. "Ouvrir le tableau" opens the board.
@@ -17,6 +18,7 @@ export default function ProjectTaskList({ project }) {
 
   const { isManager } = useAuth()
   const [creating, setCreating] = useState(false)
+  const [openTaskId, setOpenTaskId] = useState(null)
   const taskMutations = useTaskMutations(project.id)
 
   // Columns are needed only when the form is open
@@ -104,8 +106,17 @@ export default function ProjectTaskList({ project }) {
               className="flex min-w-0 flex-col gap-3 rounded-2xl border border-surface p-4 md:flex-row md:items-center md:justify-between"
             >
               <div className="w-full min-w-0">
-                <p className="truncate font-medium text-ink">{task.title}</p>
-                <p className="max-w-lg py-1 text-xs font-light text-muted">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 truncate font-medium text-ink">{task.title}</p>
+                  <button
+                    onClick={() => setOpenTaskId(task.id)}
+                    title="Détails"
+                    className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-brand-50 hover:text-brand-600"
+                  >
+                    <Eye size={16} aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="max-w-lg py-1 line-clamp-2 text-xs font-light text-muted">
                   {task.description ? task.description : 'Aucune description.'}
                 </p>
                 <div className="mt-4 flex w-full flex-col items-stretch gap-2">
@@ -142,6 +153,14 @@ export default function ProjectTaskList({ project }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {openTaskId && (
+        <TaskDetailModal
+          taskId={openTaskId}
+          projectId={project.id}
+          onClose={() => setOpenTaskId(null)}
+        />
       )}
     </section>
   )
