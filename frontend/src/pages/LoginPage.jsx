@@ -45,7 +45,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="rounded-xl border border-surface px-4 py-2.5 outline-none focus:border-brand-500"
+              className="rounded-xl border border-gray-200 px-4 py-2.5 outline-none focus:border-brand-500"
             />
           </label>
 
@@ -56,7 +56,7 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="rounded-xl border border-surface px-4 py-2.5 outline-none focus:border-brand-500"
+              className="rounded-xl border border-gray-200 px-4 py-2.5 outline-none focus:border-brand-500"
             />
           </label>
 

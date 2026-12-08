@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { EllipsisVertical, FolderKanban, LayoutDashboard, ListChecks, LogOut, Users } from 'lucide-react'
+import { EllipsisVertical, FolderKanban, LayoutDashboard, ListChecks, LogOut, Moon, Sun, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
 import logo from '../assets/logo.png'
 import TasksAccordion from './TasksAccordion'
 import UserAvatar from './UserAvatar'
@@ -15,6 +16,7 @@ const navItems = [
 
 export default function Sidebar() {
   const { user, isManager, logout } = useAuth()
+  const { isDarkMode, toggleDarkMode } = useTheme()
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const mobileMenuRef = useRef(null)
@@ -71,6 +73,7 @@ export default function Sidebar() {
                 <UserAvatar user={user} />
                 <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{user?.name}</p>
               </div>
+              <ThemeToggle isDarkMode={isDarkMode} onToggle={toggleDarkMode} />
               <button
                 type="button"
                 onClick={handleLogout}
@@ -116,6 +119,7 @@ export default function Sidebar() {
             <UserAvatar user={user} />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{user?.name}</p>
           </div>
+          <ThemeToggle isDarkMode={isDarkMode} onToggle={toggleDarkMode} />
           <LogoutButton onClick={handleLogout} />
         </div>
       </aside>
@@ -146,6 +150,24 @@ export default function Sidebar() {
         ))}
       </nav>
     </>
+  )
+}
+
+function ThemeToggle({ isDarkMode, onToggle }) {
+  const Icon = isDarkMode ? Sun : Moon
+  const text = isDarkMode ? 'Clair' : 'Sombre'
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label="Mode sombre"
+      aria-pressed={isDarkMode}
+      className="mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink"
+    >
+      <Icon size={18} className={isDarkMode ? 'text-amber-400' : 'text-slate-400'} />
+      Mode {text}
+    </button>
   )
 }
 

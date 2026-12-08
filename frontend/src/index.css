@@ -19,6 +19,55 @@
   --color-muted: #8a8ca3;
 }
 
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-brand-50: #272744;
+  --color-brand-100: #363657;
+  --color-brand-400: #a6a6ff;
+  --color-brand-500: #7070df;
+  --color-brand-600: #9292ff;
+  --color-brand-700: #b0b0ff;
+
+  --color-surface: #11121a;
+  --color-card: #1c1d29;
+  --color-ink: #eeeff8;
+  --color-muted: #a3a5bd;
+
+  --color-gray-100: #292a38;
+  --color-gray-200: #3a3b4c;
+  --color-gray-300: #4a4b5c;
+
+  --color-red-50: #3a2027;
+  --color-red-100: #4a272f;
+  --color-red-600: #ff8290;
+  --color-red-700: #ff9da7;
+  --color-green-50: #1d382d;
+  --color-green-100: #294b3b;
+  --color-green-600: #70d5a0;
+  --color-green-700: #93e5b4;
+  --color-yellow-50: #44381d;
+  --color-yellow-700: #f3cd68;
+  --color-amber-100: #44381d;
+  --color-amber-700: #f3cd68;
+}
+
+.dark .bg-red-700 {
+  background-color: #b91c1c;
+}
+
+.dark .text-red-50 {
+  color: #fff1f2;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+
 /* From Uiverse.io by adamgiebl */ 
 .dots-container {
   display: flex;
