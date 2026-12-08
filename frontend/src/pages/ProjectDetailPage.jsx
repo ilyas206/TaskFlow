@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Pencil, Play, Square, Trash2, User, UserMinus } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Pencil, Play, Square, Trash2, User, UserMinus, UserStar, X } from 'lucide-react'
 import { dashboardApi, dashboardKeys } from '../api/dashboard'
 import { invalidateProjectData, projectKeys, projectsApi } from '../api/projects'
 import { userKeys, usersApi } from '../api/users'
@@ -21,6 +21,7 @@ export default function ProjectDetailPage() {
   const { isManager } = useAuth()
   const [editing, setEditing] = useState(false)
   const [selectedUserId, setSelectedUserId] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   // All hooks run before any early return, as React requires
   const projectQuery = useQuery({
@@ -73,7 +74,11 @@ export default function ProjectDetailPage() {
   })
 
   if (projectQuery.isPending) {
-    return <Loader/>
+    return (
+      <div className="flex min-h-[calc(100vh-12rem)] items-center justify-center lg:min-h-[calc(100vh-3rem)]">
+        <Loader />
+      </div>
+    )
   }
 
   // A 403 or 404 both end up here: the project is missing or not visible to this user
@@ -98,9 +103,15 @@ export default function ProjectDetailPage() {
   )
 
   function handleDelete() {
-    if (window.confirm('Supprimer ce projet et toutes ses tâches ?')) {
-      deleteMutation.mutate()
-    }
+    deleteMutation.reset()
+    setConfirmDelete(true)
+  }
+
+  function closeDeleteDialog() {
+    if (deleteMutation.isPending) return
+
+    setConfirmDelete(false)
+    deleteMutation.reset()
   }
 
   return (
@@ -111,60 +122,57 @@ export default function ProjectDetailPage() {
       </Link>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className={isManager ? 'w-2/3' : 'w-full'}>
+        <div className='w-full'>
           <StatusBadge status={project.status} />
-          <h1 className="text-3xl font-bold text-ink mt-2">{project.name}</h1>
+          <div className='w-full mt-2 flex items-center justify-between'>
+            <h1 className="text-lg lg:text-3xl line-clamp-2 font-bold text-ink">{project.name}</h1>
+
+            {isManager && !editing && (
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setEditing(true)}
+                  className="flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-sm font-semibold text-brand-600 hover:text-brand-700 hover:shadow-sm hover:bg-brand-50"
+                >
+                  <Pencil size={16} />
+                </button>
+                <button
+                  onClick={handleDelete}
+                  disabled={deleteMutation.isPending}
+                  className="flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-sm font-semibold text-red-600 hover:text-red-700 hover:shadow-sm hover:bg-red-50 disabled:opacity-60"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            )}
+          </div>
           <div className='mt-3 flex items-center text-center gap-1'>
-            <span className="flex items-center justify-center gap-2 w-1/2 bg-brand-500 text-brand-50 font-semibold p-2 rounded-md">
-              <Play size={17} aria-hidden="true" />
+            <span className="flex items-center justify-center gap-2 w-1/2 bg-brand-500 text-brand-50 text-sm lg:text-base font-semibold p-2 rounded-md">
+              <Play size={15} aria-hidden="true" />
               Début 
               <span>{formatDate(project.start_date)}</span>
             </span>
             
-            <span className="flex items-center justify-center gap-2 w-1/2 bg-brand-700 text-brand-50 font-semibold p-2 rounded-md">
-              <Square size={17} aria-hidden="true"/>
+            <span className="flex items-center justify-center gap-2 w-1/2 bg-brand-700 text-brand-50 text-sm lg:text-base font-semibold p-2 rounded-md">
+              <Square size={15} aria-hidden="true"/>
               Fin
               <span>{formatDate(project.end_date)}</span>
             </span>  
           </div>
           {
-            !isManager && <p className="mt-1 text-center bg-brand-400 text-brand-50 font-semibold p-2 rounded-md">
-              Manager : {project.manager?.name}
-            </p>
+            !isManager && 
+            <span className="flex items-center justify-center gap-2 mt-1 bg-brand-400 text-brand-50 text-sm lg:text-base font-semibold p-2 rounded-md">
+              <UserStar size={15} aria-hidden="true" />
+              Manager 
+              <span>{project.manager?.name}</span>
+            </span>
           }
-          {project.description && <p className="mt-3 max-w-2xl text-ink">{project.description}</p>}
+          {project.description && <p className="mt-3 text-xs/relaxed lg:text-sm/relaxed text-ink">{project.description}</p>}
         </div>
-
-        {isManager && !editing && (
-          <div className="flex gap-3">
-            <button
-              onClick={() => setEditing(true)}
-              className="flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 shadow-sm hover:bg-brand-100"
-            >
-              <Pencil size={16} />
-              Modifier
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={deleteMutation.isPending}
-              className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 shadow-sm hover:bg-red-100 disabled:opacity-60"
-            >
-              <Trash2 size={16} />
-              Supprimer
-            </button>
-          </div>
-        )}
       </div>
 
-      {deleteMutation.isError && (
-        <p className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600">
-          {getErrorMessage(deleteMutation.error)}
-        </p>
-      )}
-
       {isManager && editing && (
-        <section className="rounded-3xl bg-card p-8 shadow-sm">
-          <h2 className="mb-6 text-lg font-semibold text-ink">Modifier le projet</h2>
+        <section className="rounded-2xl bg-card p-4 lg:p-8 shadow-sm">
+          <h2 className="mb-6 text-base lg:text-lg font-semibold text-ink">Modifier le projet</h2>
           <ProjectForm
             key={project.id}
             project={project}
@@ -184,7 +192,7 @@ export default function ProjectDetailPage() {
           {stats ? (
             <>
               <p className="mt-4 text-4xl font-bold text-ink">{stats.progress}%</p>
-              <p className="mt-1 text-sm text-muted">des tâches sont terminées</p>
+              <p className="mt-1 text-xs lg:text-sm text-muted">des tâches sont terminées</p>
               <div className="mt-6">
                 <ProgressBar value={stats.progress} />
               </div>
@@ -192,7 +200,7 @@ export default function ProjectDetailPage() {
                 <TaskBreakdown tasks={stats} />
               </div>
               {stats.overdue > 0 && (
-                <p className="mt-6 text-sm font-medium text-red-600">
+                <p className="mt-6 text-xs lg:text-sm font-medium text-red-600">
                   {stats.overdue} tâche(s) en retard
                 </p>
               )}
@@ -205,8 +213,8 @@ export default function ProjectDetailPage() {
         <section className="rounded-3xl bg-card p-6 shadow-sm">
           <div className='flex items-center justify-between'>
             <h2 className="text-lg font-semibold text-ink">Membres</h2>
-            <span className='flex items-center gap-1 rounded-lg font-semibold py-2 px-3 bg-brand-50 text-brand-600'>
-              <User size={18}/>
+            <span className='flex items-center justify-center gap-1 rounded-lg font-semibold py-1.5 px-2.5 lg:py-2 lg:px-3 text-xs lg:text-base bg-brand-50 text-brand-600'>
+              <User size={16}/>
               {project.members.length}
             </span>
           </div>
@@ -218,16 +226,17 @@ export default function ProjectDetailPage() {
               {project.members.map((member) => (
                 <li key={member.id} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-ink">{member.name}</p>
+                    <p className="truncate text-sm lg:text-base font-medium text-ink">{member.name}</p>
                     <p className="truncate text-xs text-muted">{member.email}</p>
                   </div>
                   {isManager && (
                     <button
+                      title='Retirer du projet'
                       onClick={() => removeMemberMutation.mutate(member.id)}
                       className="flex items-center gap-2 rounded-lg p-2 text-sm text-muted hover:bg-red-50 hover:text-red-600"
                     >
                       <UserMinus size={16} />
-                      Retirer du projet
+                      <span className='hidden lg:block'>Retirer du projet</span>
                     </button>
                   )}
                 </li>
@@ -236,7 +245,7 @@ export default function ProjectDetailPage() {
           )}
 
           {isManager && (
-            <div className="mt-6 flex flex-col gap-3 border-t border-surface pt-6">
+            <div className="mt-6 flex flex-col gap-3  pt-6">
               <select
                 value={selectedUserId}
                 onChange={(event) => setSelectedUserId(event.target.value)}
@@ -253,7 +262,7 @@ export default function ProjectDetailPage() {
               <button
                 onClick={() => addMemberMutation.mutate(Number(selectedUserId))}
                 disabled={!selectedUserId || addMemberMutation.isPending}
-                className="rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+                className="rounded-xl bg-brand-500 px-4 py-2.5 text-xs lg:text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
               >
                 {addMemberMutation.isPending ? 'Ajout en cours...' : 'Ajouter au projet'}
               </button>
@@ -269,6 +278,76 @@ export default function ProjectDetailPage() {
       </div>
 
       <ProjectTaskList project={project} />
+
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeDeleteDialog()
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') closeDeleteDialog()
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-project-title"
+            className="w-full max-w-md rounded-3xl bg-card p-6 shadow-2xl"
+          >
+            <div className="flex items-start gap-4">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+                <AlertTriangle size={22} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 id="delete-project-title" className="text-lg font-semibold text-ink">
+                  Supprimer ce projet ?
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-muted">
+                  <span className="font-semibold text-ink">{project.name}</span> et toutes ses tâches
+                  seront supprimés définitivement. Cette action est irréversible.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeDeleteDialog}
+                disabled={deleteMutation.isPending}
+                aria-label="Fermer"
+                className="rounded-lg p-1.5 text-muted transition hover:bg-surface hover:text-ink disabled:opacity-50"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {deleteMutation.isError && (
+              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                {getErrorMessage(deleteMutation.error)}
+              </p>
+            )}
+
+            <div className="mt-7 flex justify-end gap-3">
+              <button
+                type="button"
+                autoFocus
+                onClick={closeDeleteDialog}
+                disabled={deleteMutation.isPending}
+                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-muted transition hover:bg-surface disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteMutation.mutate()}
+                disabled={deleteMutation.isPending}
+                className="flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Trash2 size={15} />
+                {deleteMutation.isPending ? 'Suppression...' : 'Supprimer le projet'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -47,8 +47,8 @@ export default function ProjectBoardPage() {
           <ArrowLeft size={16} />
           Retour au projet
         </Link>
-        <h1 className="mt-3 text-3xl font-bold text-ink">{project.name}</h1>
-        <p className="mt-2 text-muted">Tableau des tâches</p>
+        <h1 className="mt-2 text-xl lg:text-3xl font-bold text-ink">{project.name}</h1>
+        <p className="mt-1 lg:mt-2 text-xs lg:text-lg text-muted">Tableau des tâches</p>
       </div>
 
       <ProjectBoard project={project} />

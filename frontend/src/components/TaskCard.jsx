@@ -11,7 +11,7 @@ const priorityStyles = {
 }
 
 // One card on the board. The card is draggable only when the user is allowed to move it.
-export default function TaskCard({ task, draggable, canManage, onEdit, onDelete }) {
+export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, onDelete }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `task-${task.id}`,
     data: { task },
@@ -23,12 +23,24 @@ export default function TaskCard({ task, draggable, canManage, onEdit, onDelete 
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined
 
+  function handleKeyDown(event) {
+    if (event.target !== event.currentTarget) return
+    if (event.key !== 'Enter' && event.key !== ' ') return
+
+    event.preventDefault()
+    onOpen(task)
+  }
+
   return (
     <article
       ref={setNodeRef}
       style={style}
       {...listeners}
       {...attributes}
+      tabIndex={0}
+      aria-label={`Ouvrir les détails de ${task.title}`}
+      onClick={() => onOpen(task)}
+      onKeyDown={handleKeyDown}
       className={`flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm ${
         draggable ? 'cursor-grab active:cursor-grabbing' : ''
       } ${isDragging ? 'opacity-50' : ''}`}
@@ -38,14 +50,20 @@ export default function TaskCard({ task, draggable, canManage, onEdit, onDelete 
         {canManage && (
           <div className="flex shrink-0 gap-1">
             <button
-              onClick={() => onEdit(task)}
+              onClick={(event) => {
+                event.stopPropagation()
+                onEdit(task)
+              }}
               title="Modifier"
               className="rounded-lg p-1.5 text-muted hover:bg-surface hover:text-ink"
             >
               <Pencil size={14} />
             </button>
             <button
-              onClick={() => onDelete(task)}
+              onClick={(event) => {
+                event.stopPropagation()
+                onDelete(task)
+              }}
               title="Supprimer"
               className="rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-red-600"
             >

@@ -9,6 +9,7 @@ export default function KanbanBoard({
   isManager,
   currentUserId,
   onMove,
+  onOpenTask,
   onEditTask,
   onDeleteTask,
   onRenameColumn,
@@ -47,6 +48,7 @@ export default function KanbanBoard({
             tasks={tasks.filter((task) => task.board_column?.id === column.id)}
             isManager={isManager}
             canMoveTask={canMoveTask}
+            onOpenTask={onOpenTask}
             onEditTask={onEditTask}
             onDeleteTask={onDeleteTask}
             onRename={onRenameColumn}

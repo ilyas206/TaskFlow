@@ -9,15 +9,15 @@ export default function TaskBreakdown({ tasks }) {
   ]
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 sm:gap-5">
       {rows.map(({ key, label, count, className }) => {
         const percent = tasks.total === 0 ? 0 : Math.round((count / tasks.total) * 100)
 
         return (
           <div key={key}>
-            <div className="mb-2 flex justify-between text-sm">
+            <div className="mb-2 flex justify-between gap-2 text-xs sm:text-sm">
               <span className="font-medium text-ink">{label}</span>
-              <span className="text-ink">
+              <span className="shrink-0 text-ink">
                 {count} · {percent}%
               </span>
             </div>

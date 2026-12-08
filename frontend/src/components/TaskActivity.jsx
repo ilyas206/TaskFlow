@@ -35,7 +35,7 @@ export default function TaskActivity({
   if (events.length === 0) return <p className="flex min-h-72 flex-1 items-center justify-center text-sm text-muted">Aucune activité pour le moment.</p>
 
   return (
-    <ul className="flex max-h-[50vh] flex-col gap-5 overflow-y-auto pr-2">
+    <ul className="flex max-h-none flex-col gap-5 overflow-visible pr-2 lg:max-h-[50vh] lg:overflow-y-auto">
       {events.map((event) => (
         <li key={event.id} className="flex items-start gap-3">
           <span

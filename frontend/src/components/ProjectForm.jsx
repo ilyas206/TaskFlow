@@ -27,12 +27,12 @@ export default function ProjectForm({ project, onSubmit, onCancel, isSubmitting,
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink md:col-span-2">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         Nom du projet
         <input required value={form.name} onChange={setField('name')} className={INPUT} />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink md:col-span-2">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         Description
         <textarea
           rows={3}
@@ -42,17 +42,17 @@ export default function ProjectForm({ project, onSubmit, onCancel, isSubmitting,
         />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Date de début
         <input type="date" required value={form.start_date} onChange={setField('start_date')} className={INPUT} />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Date de fin
         <input type="date" required value={form.end_date} onChange={setField('end_date')} className={INPUT} />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink md:col-span-2">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         Statut
         <select value={form.status} onChange={setField('status')} className={INPUT}>
           {Object.entries(projectStatusLabels).map(([value, label]) => (
@@ -71,14 +71,14 @@ export default function ProjectForm({ project, onSubmit, onCancel, isSubmitting,
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl px-5 py-2.5 text-sm font-semibold text-muted hover:bg-surface"
+          className="rounded-xl px-5 py-2.5 text-xs lg:text-sm font-semibold text-muted hover:bg-surface"
         >
           Annuler
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+          className="rounded-xl bg-brand-500 px-5 py-2.5 text-xs lg:text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
         >
           {isSubmitting ? 'Enregistrement...' : 'Enregistrer'}
         </button>

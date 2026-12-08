@@ -8,6 +8,7 @@ export default function KanbanColumn({
   tasks,
   isManager,
   canMoveTask,
+  onOpenTask,
   onEditTask,
   onDeleteTask,
   onRename,
@@ -66,6 +67,7 @@ export default function KanbanColumn({
             task={task}
             draggable={canMoveTask(task)}
             canManage={isManager}
+            onOpen={onOpenTask}
             onEdit={onEditTask}
             onDelete={onDeleteTask}
           />

@@ -13,10 +13,10 @@ export default function DashboardPage() {
   const { user, isManager } = useAuth()
 
   return (
-    <div className="flex min-h-[calc(100vh-3rem)] flex-1 flex-col gap-6">
+    <div className="flex min-h-[calc(100vh-3rem)] flex-1 flex-col gap-4 sm:gap-6">
       <div>
-        <h1 className="text-3xl font-bold text-ink">Bonjour, {user?.name}</h1>
-        <p className="mt-2 text-muted">
+        <h1 className="text-2xl lg:text-3xl font-bold text-ink">Bonjour, {user?.name}</h1>
+        <p className="mt-1 text-sm lg:text-lg text-muted">
           {isManager ? "Vue d'ensemble de vos projets" : 'Vos tâches et votre progression'}
         </p>
       </div>
@@ -64,44 +64,43 @@ function ManagerDashboard() {
 
   return (
     <>
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
         <StatCard label="Projets" value={projects.total} icon={FolderKanban} />
         <StatCard label="Projets actifs" value={projects.active} icon={CheckCircle2} />
         <StatCard label="Tâches" value={tasks.total} icon={ListChecks} />
         <StatCard label="Tâches en retard" value={tasks.overdue} icon={AlertTriangle} danger />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <section className="rounded-3xl bg-card p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-ink">Avancement global</h2>
-          <p className="mt-4 text-4xl font-bold text-ink">{tasks.progress}%</p>
-          <p className="mt-1 text-sm text-muted">des tâches sont terminées</p>
-          <div className="mt-6">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+        <section className="rounded-3xl bg-card p-4 shadow-sm sm:p-6">
+          <h2 className="text-base font-semibold text-ink sm:text-lg">Avancement global</h2>
+          <p className="mt-3 text-3xl font-bold text-ink sm:mt-4 sm:text-4xl">{tasks.progress}%</p>
+          <p className="mt-1 text-xs lg:text-base text-muted">des tâches sont terminées</p>
+          <div className="mt-4 sm:mt-6">
             <ProgressBar value={tasks.progress} />
           </div>
-          <div className="mt-8">
+          <div className="mt-6 sm:mt-8">
             <TaskBreakdown tasks={tasks} />
           </div>
         </section>
 
-        <section className="rounded-3xl bg-card p-6 shadow-sm xl:col-span-2">
-          <h2 className="text-lg font-semibold text-ink">Mes projets</h2>
+        <section className="rounded-3xl bg-card p-4 shadow-sm sm:p-6 xl:col-span-2">
+          <h2 className="text-base font-semibold text-ink sm:text-lg">Mes projets</h2>
 
           {projects.list.length === 0 ? (
-            <p className="mt-6 text-muted">Aucun projet pour le moment.</p>
+            <p className="mt-4 text-sm text-muted sm:mt-6 sm:text-base">Aucun projet pour le moment.</p>
           ) : (
-            <ul className="mt-6 flex flex-col gap-6">
+            <ul className="mt-4 flex flex-col gap-4 sm:mt-6 sm:gap-6">
               {projects.list.map((project) => (
                 <li key={project.id}>
-                  <div className="mb-2 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className='flex items-center gap-2'>
-                        <p className="truncate font-medium text-ink">{project.name}</p>
+                  <div className="mb-2 flex items-center justify-between gap-2 sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <p className="min-w-0 truncate text-xs font-medium text-ink sm:text-base">{project.name}</p>
                         <StatusBadge status={project.status} />
                       </div>
                     </div>
-                    {/* <span className="text-sm font-semibold text-brand-600">{project.progress}%</span> */}
-                    <span className={`text-sm font-semibold ${project.progress === 100 ? 'text-green-600' : 'text-brand-600'}`}>{project.progress}%</span>
+                    <span className={`shrink-0 text-xs font-semibold sm:text-sm ${project.progress === 100 ? 'text-green-600' : 'text-brand-600'}`}>{project.progress}%</span>
                   </div>
                   <ProgressBar value={project.progress} className={project.progress === 100 ? 'bg-green-500' : 'bg-brand-500'} />
                 </li>
@@ -128,21 +127,21 @@ function EmployeeDashboard() {
 
   return (
     <>
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
         <StatCard label="Mes projets" value={projects} icon={FolderKanban} />
         <StatCard label="Mes tâches" value={tasks.total} icon={ListChecks} />
         <StatCard label="En cours" value={tasks.in_progress} icon={Clock} />
         <StatCard label="En retard" value={tasks.overdue} icon={AlertTriangle} danger />
       </div>
 
-      <section className="rounded-3xl bg-card p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-ink">Ma progression</h2>
-        <p className="mt-4 text-4xl font-bold text-ink">{tasks.progress}%</p>
+      <section className="rounded-3xl bg-card p-4 shadow-sm sm:p-6">
+        <h2 className="text-base font-semibold text-ink sm:text-lg">Ma progression</h2>
+        <p className="mt-3 text-3xl font-bold text-ink sm:mt-4 sm:text-4xl">{tasks.progress}%</p>
         <p className="mt-1 text-sm text-muted">de mes tâches sont terminées</p>
-        <div className="mt-6">
+        <div className="mt-4 sm:mt-6">
           <ProgressBar value={tasks.progress} />
         </div>
-        <div className="mt-8">
+        <div className="mt-6 sm:mt-8">
           <TaskBreakdown tasks={tasks} />
         </div>
       </section>

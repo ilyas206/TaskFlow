@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Pencil, Plus, UserShield, Trash2, User, UserStar, X } from 'lucide-react'
+import { AlertTriangle, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { invalidateUserData, userKeys, usersApi } from '../api/users'
 import UserForm from '../components/UserForm'
 import { useAuth } from '../context/AuthContext'
 import UsersImg from '../assets/users_not_loaded.png'
 import { getErrorMessage } from '../lib/errors'
-import { roleLabels } from '../lib/labels'
 import Loader from '../components/Loader'
-import UserBadge from '../components/UserBadge'
+import UserAvatar from '../components/UserAvatar'
 
 // The backend returns 409 when a user still manages projects. Show a clear French message for it.
 function getUserErrorMessage(error) {
@@ -95,8 +94,8 @@ export default function UsersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-ink">Utilisateurs</h1>
-          <p className="mt-2 text-muted">
+          <h1 className="text-2xl lg:text-3xl font-bold text-ink">Utilisateurs</h1>
+          <p className="mt-1 text-sm lg:text-lg text-muted">
             {isAdmin
               ? 'Gérez les comptes des managers et des employés.'
               : 'Gérez les comptes des employés. Seul l\'administrateur gère les managers.'}
@@ -106,7 +105,7 @@ export default function UsersPage() {
         {!editor && (
           <button
             onClick={() => setEditor('new')}
-            className="flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600"
+            className="flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 ml-auto lg:ml-0"
           >
             <Plus size={18} />
             Nouvel utilisateur
@@ -115,31 +114,12 @@ export default function UsersPage() {
       </div>
 
       {editor && (
-        <section className="rounded-3xl bg-card p-8 shadow-sm">
+        <section className="rounded-3xl bg-card p-4 lg:p-8 shadow-sm">
           <div className='flex items-center justify-between mb-6'>
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="text-base lg:text-lg font-semibold text-ink">
                 {editor === 'new' ? 'Nouvel utilisateur' : `Modifier ${editor.name}`}
             </h2>
-            {
-                editor !== 'new' && <span
-                title={editor.is_admin ? 'Administrateur' : roleLabels[editor.role]}
-                className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-                editor.is_admin
-                    ? 'bg-amber-100 text-amber-700'
-                    : editor.role === 'manager'
-                    ? 'bg-brand-50 text-brand-600'
-                    : 'bg-gray-100 text-ink'
-                }`}
-            >
-                {editor.is_admin ? (
-                <UserShield size={18} aria-hidden="true" />
-                ) : editor.role === 'manager' ? (
-                <UserStar size={18} aria-hidden="true" />
-                ) : (
-                <User size={18} aria-hidden="true" />
-                )}
-            </span>
-            }
+            {editor !== 'new' && <UserAvatar user={editor} sizeClass="size-9" />}
           </div>
           <UserForm
             key={editor === 'new' ? 'new' : editor.id}
@@ -178,19 +158,19 @@ export default function UsersPage() {
               const isSelf = user.id === currentUser?.id
 
               return (
-                <li key={user.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+                <li key={user.id} className="flex  items-center justify-between gap-4 py-4">
                   <div className="flex items-center gap-5">
-                    <UserBadge user={user}/>
+                    <UserAvatar user={user} />
                     <div className="min-w-0">
-                        <p className="truncate font-medium text-ink">
+                        <p className="text-sm lg:text-lg truncate font-medium text-ink">
                         {user.name}
                         {isSelf && (
-                          <span className="ml-2 inline-flex align-middle rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
+                          <span className="ml-2 inline-flex align-middle rounded-full bg-brand-50 px-2 py-0.5 text-[8px] lg:text-[10px] font-bold uppercase tracking-wide text-brand-700">
                             Vous
                           </span>
                         )}
                         </p>
-                        <p className="truncate text-sm text-muted">{user.email}</p>
+                        <p className="truncate text-xs lg:text-sm text-muted">{user.email}</p>
                     </div>
                   </div>
 

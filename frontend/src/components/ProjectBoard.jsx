@@ -10,16 +10,18 @@ import BoardImg from '../assets/kanban_board.png'
 import { getErrorMessage } from '../lib/errors'
 import { priorityLabels } from '../lib/labels'
 import KanbanBoard from './KanbanBoard'
+import TaskDetailModal from './TaskDetailModal'
 import TaskForm from './TaskForm'
 import Loader from './Loader'
 
-const SELECT = 'rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-brand-500'
+const SELECT = 'w-full rounded-xl border border-gray-200 px-2 lg:px-3 py-2 text-xs lg:text-sm outline-none focus:border-brand-500'
 
 // The task section of a project page: filters, the task form, and the Kanban board.
 // editor is null (closed), 'new' (create form), or the task being edited.
 export default function ProjectBoard({ project }) {
   const { user, isManager } = useAuth()
   const [editor, setEditor] = useState(null)
+  const [openTaskId, setOpenTaskId] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [columnToRename, setColumnToRename] = useState(null)
   const [columnName, setColumnName] = useState('')
@@ -150,9 +152,9 @@ export default function ProjectBoard({ project }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-semibold text-ink">Tâches ({allTasks.length})</h2>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2">
           {
-            !editor && <>
+            !editor && <div className='grid grid-cols-2 lg:flex lg:w-auto w-full gap-1'>
               <select value={filterAssignee} onChange={(e) => setFilterAssignee(e.target.value)} className={SELECT}>
                 <option value="">Tous les employés</option>
                 {project.members.map((member) => (
@@ -170,13 +172,13 @@ export default function ProjectBoard({ project }) {
                   </option>
                 ))}
               </select>
-            </>
+            </div>
           }
 
           {isManager && !editor && (
             <button
               onClick={() => setEditor('new')}
-              className="flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+              className="flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-xs lg:text-sm w-full lg:w-auto font-semibold text-white hover:bg-brand-600"
             >
               <Plus size={16} />
               Nouvelle tâche
@@ -232,6 +234,7 @@ export default function ProjectBoard({ project }) {
             tasks={tasks}
             isManager={isManager}
             currentUserId={user?.id}
+            onOpenTask={(task) => setOpenTaskId(task.id)}
             onMove={(taskId, boardColumnId) =>
               taskMutations.move.mutate({ id: taskId, boardColumnId })
             }
@@ -404,6 +407,14 @@ export default function ProjectBoard({ project }) {
             </div>
           </div>
         </div>
+      )}
+
+      {openTaskId && (
+        <TaskDetailModal
+          taskId={openTaskId}
+          projectId={project.id}
+          onClose={() => setOpenTaskId(null)}
+        />
       )}
     </section>
   )

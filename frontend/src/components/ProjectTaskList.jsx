@@ -44,30 +44,30 @@ export default function ProjectTaskList({ project }) {
 
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <h2 className="text-lg font-semibold text-ink">Tâches ({tasks?.length ?? 0})</h2>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto">
           {/* Only managers can create tasks. The backend also rejects employees. */}
           {isManager && !creating && (
             <button
               onClick={() => setCreating(true)}
-              className="flex items-center gap-2 rounded-xl bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+              className="flex w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-brand-500 px-2 py-1.5 text-center text-xs font-semibold text-white hover:bg-brand-600 lg:w-auto lg:px-3 lg:py-2 lg:text-sm"
             >
-              <Plus size={20} />
+              <Plus size={18} />
               Nouvelle tâche
             </button>
           )}
           <Link
             to={`/taches/${project.id}`}
-            className="flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-600 hover:bg-brand-100"
+            className="flex w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-brand-50 px-2 py-1.5 text-center text-xs font-semibold text-brand-600 hover:bg-brand-100 lg:w-auto lg:px-3 lg:py-2 lg:text-sm"
           >
-              <LayoutGrid size={20} />
+              <LayoutGrid size={18} />
               Ouvrir le tableau
           </Link>
         </div>
       </div>
 
       {creating && (
-        <div className="mt-6 rounded-2xl bg-surface p-6">
-          <h3 className="mb-6 font-semibold text-ink">Nouvelle tâche</h3>
+        <div className="mt-6 rounded-2xl bg-surface p-4 lg:p-8">
+          <h3 className="mb-6 text-base lg:text-lg font-semibold text-ink">Nouvelle tâche</h3>
           <TaskForm
             columns={columnsQuery.data ?? []}
             members={project.members}
@@ -99,7 +99,7 @@ export default function ProjectTaskList({ project }) {
       {tasks?.length === 0 && <p className="mt-6 text-muted">Aucune tâche pour le moment.</p>}
 
       {tasks?.length > 0 && (
-        <ul className="mt-6 grid grid-cols-2 gap-3">
+        <ul className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-3">
           {tasks.map((task) => (
             <li
               key={task.id}
@@ -107,7 +107,7 @@ export default function ProjectTaskList({ project }) {
             >
               <div className="w-full min-w-0">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 truncate font-medium text-ink">{task.title}</p>
+                  <p className="min-w-0 truncate font-medium text-ink" title={task.title}>{task.title}</p>
                   <button
                     onClick={() => setOpenTaskId(task.id)}
                     title="Détails"

@@ -10,7 +10,7 @@ const styles = {
 // A small colored label for the project status
 export default function StatusBadge({ status }) {
   return (
-    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${styles[status] ?? styles.planned}`}>
+    <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${styles[status] ?? styles.planned}`}>
       {projectStatusLabels[status] ?? status}
     </span>
   )

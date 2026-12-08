@@ -46,17 +46,17 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink md:col-span-2">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         Titre
         <input required value={form.title} onChange={setField('title')} className={INPUT} />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink md:col-span-2">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         Description
         <textarea rows={3} value={form.description} onChange={setField('description')} className={INPUT} />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Colonne
         <select value={form.board_column_id} onChange={setField('board_column_id')} className={INPUT}>
           {!task && <option value="">Première colonne (par défaut)</option>}
@@ -68,7 +68,7 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
         </select>
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Priorité
         <select value={form.priority} onChange={setField('priority')} className={INPUT}>
           {Object.entries(priorityLabels).map(([value, label]) => (
@@ -79,7 +79,7 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
         </select>
       </label>
 
-      <fieldset className="flex flex-col gap-2 text-sm font-medium text-ink md:col-span-2">
+      <fieldset className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         <legend className="mb-2">Employés assignés</legend>
 
         {members.length === 0 ? (
@@ -110,12 +110,12 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
         )}
       </fieldset>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Date de début
         <input type="date" value={form.start_date} onChange={setField('start_date')} className={INPUT} />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Date limite
         <input type="date" value={form.due_date} onChange={setField('due_date')} className={INPUT} />
       </label>
@@ -128,14 +128,14 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl px-5 py-2.5 text-sm font-semibold text-muted hover:bg-surface"
+          className="rounded-xl px-5 py-2.5 text-xs lg:text-sm font-semibold text-muted hover:bg-surface"
         >
           Annuler
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+          className="rounded-xl bg-brand-500 px-5 py-2.5 text-xs lg:text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
         >
           {isSubmitting ? 'Enregistrement...' : 'Enregistrer'}
         </button>

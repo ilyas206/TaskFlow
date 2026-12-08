@@ -1,10 +1,10 @@
-import { NavLink, useNavigate } from 'react-router-dom'
-import { FolderKanban, LayoutDashboard, ListChecks, LogOut, Users } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { EllipsisVertical, FolderKanban, LayoutDashboard, ListChecks, LogOut, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { getAvatarColor, initials } from '../lib/taskEvents'
-import logo from "../assets/logo.png"
-import UserBadge from './UserBadge'
+import logo from '../assets/logo.png'
 import TasksAccordion from './TasksAccordion'
+import UserAvatar from './UserAvatar'
 
 const navItems = [
   { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
@@ -16,65 +16,147 @@ const navItems = [
 export default function Sidebar() {
   const { user, isManager, logout } = useAuth()
   const navigate = useNavigate()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const mobileMenuRef = useRef(null)
 
   async function handleLogout() {
+    setMobileMenuOpen(false)
     await logout()
     navigate('/login', { replace: true })
   }
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined
+
+    function handlePointerDown(event) {
+      if (!mobileMenuRef.current?.contains(event.target)) {
+        setMobileMenuOpen(false)
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setMobileMenuOpen(false)
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [mobileMenuOpen])
 
   // Managers see all items. Employees do not see the manager-only link.
   const visibleItems = navItems.filter((item) => !item.managerOnly || isManager)
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col justify-between rounded-3xl bg-card p-5 shadow-sm">
-      <div>
-        <img src={logo} alt="Logo" className="pb-5 mx-auto w-8/10"/>
-
-        <nav className="flex flex-col gap-1">
-          {visibleItems.map(({ to, label, icon: Icon, end, accordion }) => accordion ? (
-            <TasksAccordion key={to} />
-          ) : (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                  isActive
-                    ? 'bg-brand-50 text-brand-600'
-                    : 'text-muted hover:bg-surface hover:text-ink'
-                }`
-              }
-            >
-              <Icon size={18} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
-
-      <div>
-        <div className="mb-2 flex items-center gap-3 border-y border-surface px-1 py-2">
-          <div className="relative size-8 shrink-0">
-            <span
-              title={user?.name}
-              className="flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white"
-              style={{ backgroundColor: getAvatarColor(user?.id ?? user?.name) }}
-            >
-              {initials(user?.name)}
-            </span>
-            <UserBadge user={user} compact overlay />
-          </div>
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{user?.name}</p>
+    <>
+      <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-surface bg-card px-4 shadow-sm lg:hidden">
+        <Link to='/'>
+          <img src={logo} alt="Logo" className="h-8 w-auto object-contain" />
+        </Link>
+        <div ref={mobileMenuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            aria-label="Options du compte"
+            aria-expanded={mobileMenuOpen}
+            className="rounded-xl p-2 text-muted hover:bg-surface hover:text-ink"
+          >
+            <EllipsisVertical size={22} />
+          </button>
+          {mobileMenuOpen && (
+            <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-surface bg-card p-3 shadow-xl">
+              <div className="mb-2 flex items-center gap-3 px-1 py-2">
+                <UserAvatar user={user} />
+                <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{user?.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-red-100 hover:text-red-600"
+              >
+                <LogOut size={18} />
+                Déconnexion
+              </button>
+            </div>
+          )}
         </div>
-        <button
-          onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-red-100 hover:text-red-600"
-        >
-          <LogOut size={18} />
-          Déconnexion
-        </button>
-      </div>
-    </aside>
+      </header>
+
+      <aside className="hidden w-64 shrink-0 flex-col justify-between rounded-3xl bg-card p-5 shadow-sm lg:flex">
+        <div>
+          <img src={logo} alt="Logo" className="mx-auto w-8/10 pb-5" />
+
+          <nav className="flex flex-col gap-1" aria-label="Navigation principale">
+            {visibleItems.map(({ to, label, icon: Icon, end, accordion }) => accordion ? (
+              <TasksAccordion key={to} />
+            ) : (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-brand-50 text-brand-600'
+                      : 'text-muted hover:bg-surface hover:text-ink'
+                  }`
+                }
+              >
+                <Icon size={18} />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center gap-3 border-y border-surface px-1 py-2">
+            <UserAvatar user={user} />
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{user?.name}</p>
+          </div>
+          <LogoutButton onClick={handleLogout} />
+        </div>
+      </aside>
+
+      <nav
+        aria-label="Navigation principale"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-surface bg-card px-2 pb-3 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden"
+      >
+        {visibleItems.map(({ to, label, icon: Icon, end, accordion }) => accordion ? (
+          <div key={to} className="flex min-w-0 flex-1 justify-center">
+            <TasksAccordion mobile />
+          </div>
+        ) : (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            title={label}
+            aria-label={label}
+            className={({ isActive }) =>
+              `flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1 text-[10px] font-medium transition ${
+                isActive ? 'bg-brand-50 text-brand-600' : 'text-muted hover:bg-surface hover:text-ink'
+              }`
+            }
+          >
+            <Icon size={20} aria-hidden="true" />
+          </NavLink>
+        ))}
+      </nav>
+    </>
+  )
+}
+
+function LogoutButton({ onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-red-100 hover:text-red-600"
+    >
+      <LogOut size={18} />
+      Déconnexion
+    </button>
   )
 }

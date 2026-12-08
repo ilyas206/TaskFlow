@@ -98,10 +98,10 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
         role="dialog"
         aria-modal="true"
         onClick={(event) => event.stopPropagation()}
-        className="grid max-h-[90vh] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl bg-card shadow-xl lg:grid-cols-[1.3fr_1fr]"
+        className="grid h-[90vh] max-h-[90vh] w-full max-w-5xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl bg-card shadow-xl lg:h-auto lg:grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[1.3fr_1fr]"
       >
         {!task ? (
-          <div className="col-span-full">
+          <div className="col-span-full row-span-full">
             {taskQuery.isError ?
               <div className="flex flex-col items-center justify-center py-10">
                 <img src={tasksImg} className="w-72 mb-5" />
@@ -113,23 +113,23 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
           </div>
         ) : (
           <>
-            <header className="col-span-full flex items-center justify-between gap-4 border-b border-surface px-6 py-4">
-              <div className="flex min-w-0 flex-wrap items-center gap-4">
-                <div className="flex min-w-0 items-center gap-2 rounded-xl bg-surface px-3 py-2">
+            <header className="col-span-full flex flex-wrap-reverse items-center justify-between gap-4 border-b border-surface px-6 py-4">
+              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:w-auto lg:gap-4">
+                <div className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-surface px-3 py-2 lg:w-auto lg:justify-start">
                   <span className="text-xs font-medium text-muted">Projet</span>
-                  <span className="max-w-80 truncate text-sm font-semibold text-ink" title={task.project?.name}>
+                  <span className="max-w-80 truncate text-xs lg:text-sm font-semibold text-ink" title={task.project?.name}>
                     {task.project?.name || '—'}
                   </span>
                 </div>
-                <div className="flex min-w-0 items-center gap-2 rounded-xl text-brand-700 bg-brand-50 px-3 py-2">
+                <div className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-brand-700 lg:w-auto lg:justify-start">
                   <span className="text-xs font-medium">Manager</span>
-                  <span className="max-w-80 truncate text-sm font-semibold">
+                  <span className="max-w-80 truncate text-xs lg:text-sm font-semibold">
                     {task.project?.manager?.name || '—'}
                   </span>
                 </div>
-                <div className={`flex items-center gap-2 rounded-xl px-3 py-2 ${priorityStyles[task.priority]}`}>
+                <div className={`flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 lg:w-auto lg:justify-start ${priorityStyles[task.priority]}`}>
                   <span className="text-xs font-medium">Priorité</span>
-                  <span className="text-sm font-semibold">{priorityLabels[task.priority] || '—'}</span>
+                  <span className="text-xs lg:text-sm font-semibold">{priorityLabels[task.priority] || '—'}</span>
                 </div>
               </div>
               <button
@@ -137,23 +137,20 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                 onClick={onClose}
                 title="Fermer"
                 aria-label="Fermer"
-                className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface hover:text-ink"
+                className="ml-auto shrink-0 rounded-lg p-2 text-muted hover:bg-surface hover:text-ink lg:ml-0"
               >
                 <X size={18} />
               </button>
             </header>
 
-            {/* Left: details */}
-            <section className="flex max-h-[75vh] flex-col gap-5 overflow-y-auto p-6">
-              <h2 className="text-2xl font-bold text-ink">{task.title}</h2>
+            <div className="col-span-full min-h-0 overflow-y-auto lg:contents">
+              {/* Left: details */}
+              <section className="flex flex-col gap-5 p-6 lg:min-h-0 lg:overflow-y-auto">
+              <h2 className="text-lg lg:text-2xl font-bold text-ink">{task.title}</h2>
 
-              <dl className="grid grid-cols-2 gap-4 text-sm">
+              <dl className="grid grid-cols-2 gap-2 lg:gap-4 text-sm">
                 <Detail label="Début" value={formatDate(task.start_date)} />
-                <Detail
-                  label="Échéance"
-                  value={`${formatDate(task.due_date)}${task.is_overdue ? ' · En retard' : ''}`}
-                  danger={task.is_overdue}
-                />
+                <Detail label="Échéance" value={formatDate(task.due_date)} danger={task.is_overdue} />
               </dl>
 
               <div>
@@ -192,10 +189,10 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                     {task.assignees.map((assignee) => (
                       <li
                         key={assignee.id}
-                        className="flex items-center gap-2 rounded-full bg-brand-50 py-1 pl-1 pr-3 text-sm font-medium text-brand-700"
+                        className="flex items-center gap-2 rounded-full bg-brand-50 py-1 pl-1 pr-3 text-xs lg:text-sm font-medium text-brand-700"
                       >
                         <span
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white"
+                          className="flex h-7 w-7 lg:h-8 lg:w-8 items-center justify-center rounded-full text-xs font-semibold text-white"
                           style={{ backgroundColor: getAvatarColor(assignee.id) }}
                         >
                           {initials(assignee.name)}
@@ -212,14 +209,14 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                     <TextAlignStart size={16} />
                     <h3 className="text-sm font-semibold text-ink">Description</h3>
                 </div>
-                <p className="whitespace-pre-line text-sm text-muted">
+                <p className="whitespace-pre-line text-sm line-clamp-10 text-muted" title={task.description}>
                   {task.description || 'Aucune description.'}
                 </p>
               </div> 
-            </section>
+              </section>
 
-            {/* Right: comments and activity */}
-            <section className="flex min-h-0 flex-col gap-4 overflow-y-auto border-t border-surface bg-surface/60 p-8 lg:border-l lg:border-t-0">
+              {/* Right: comments and activity */}
+              <section className="flex flex-col gap-4 border-t border-surface bg-surface/60 p-8 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
               <div className='flex items-center gap-3'>
                 <MessageSquareText size={18} />
                 <h3 className="font-semibold text-ink">Commentaires et activité</h3>
@@ -250,7 +247,8 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                 onUpdateComment={(id, body) => updateComment.mutateAsync({ id, body })}
                 onDeleteComment={(id) => deleteComment.mutate(id)}
               />
-            </section>
+              </section>
+            </div>
           </>
         )}
       </div>
@@ -262,7 +260,12 @@ function Detail({ label, value, danger = false }) {
   return (
     <div className={`rounded-2xl p-4 ${danger ? 'bg-red-50 text-red-600' : 'bg-surface text-ink'}`}>
       <dt className={`text-xs font-medium ${danger ? 'text-red-600' : 'text-muted'}`}>{label}</dt>
-      <dd className="mt-1 font-semibold">{value || '—'}</dd>
+      <div className='flex items-end flex-wrap gap-1 font-semibold'>
+        <dd className="mt-1 ">{value || '—'}</dd>
+        {
+          danger && <dd className=''> · En retard</dd>
+        }
+        </div>
     </div>
   )
 }

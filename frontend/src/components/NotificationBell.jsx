@@ -45,7 +45,7 @@ export default function NotificationBell() {
   const unread = data?.unread_count ?? 0
 
   return (
-    <div ref={panelRef} className="fixed bottom-6 right-6 z-30">
+    <div ref={panelRef} className="fixed bottom-20 right-4 z-30 lg:bottom-6 lg:right-6">
       <button
         onClick={() => setOpen((value) => !value)}
         title="Notifications"

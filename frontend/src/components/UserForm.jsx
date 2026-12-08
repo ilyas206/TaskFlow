@@ -41,17 +41,17 @@ export default function UserForm({ user, isSelf, canAssignManager, onSubmit, onC
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Nom complet
         <input required value={form.name} onChange={setField('name')} className={INPUT} />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Adresse e-mail
         <input type="email" required value={form.email} onChange={setField('email')} className={INPUT} />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         {isEdit ? 'Nouveau mot de passe (facultatif)' : 'Mot de passe (8 caractères minimum)'}
         <input
           type="password"
@@ -63,7 +63,7 @@ export default function UserForm({ user, isSelf, canAssignManager, onSubmit, onC
         />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Rôle
         <select
           value={form.role}
@@ -80,7 +80,7 @@ export default function UserForm({ user, isSelf, canAssignManager, onSubmit, onC
       </label>
 
       {isSelf && (
-        <p className="text-sm text-muted md:col-span-2">Vous ne pouvez pas modifier votre propre rôle.</p>
+        <p className="text-sm text-center lg:text-start text-muted md:col-span-2">Vous ne pouvez pas modifier votre propre rôle.</p>
       )}
 
       {error && (
@@ -91,14 +91,14 @@ export default function UserForm({ user, isSelf, canAssignManager, onSubmit, onC
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl px-5 py-2.5 text-sm font-semibold text-muted hover:bg-surface"
+          className="rounded-xl px-5 py-2.5 text-xs lg:text-sm font-semibold text-muted hover:bg-surface"
         >
           Annuler
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+          className="rounded-xl bg-brand-500 px-5 py-2.5 text-xs lg:text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
         >
           {isSubmitting ? 'Enregistrement...' : 'Enregistrer'}
         </button>
