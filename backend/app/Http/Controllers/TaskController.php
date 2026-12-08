@@ -20,7 +20,7 @@ class TaskController extends Controller
         abort_unless(
             $project->isOwnedBy($user) || $project->hasMember($user),
             403,
-            'You do not have access to this project.'
+            "Vous n'avez pas accès à ce projet."
         );
 
         $tasks = $project->tasks()
@@ -48,7 +48,7 @@ class TaskController extends Controller
 
     public function store(Request $request, Project $project): JsonResponse
     {
-        abort_unless($project->isOwnedBy($request->user()), 403, 'Only the project manager can do this.');
+        abort_unless($project->isOwnedBy($request->user()), 403, 'Seul le responsable du projet peut effectuer cette action.');
 
         $data = $request->validate($this->rules($project, creating: true));
 
@@ -58,7 +58,9 @@ class TaskController extends Controller
         // Without a chosen column, the task starts in the first column of the board
         $data['board_column_id'] ??= $project->boardColumns()->value('id');
         if ($data['board_column_id'] === null) {
-            return response()->json(['message' => 'This project has no columns.'], 422);
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'board_column_id' => ['Ajoutez une colonne au tableau avant de créer une tâche.'],
+            ]);
         }
 
         $data['project_id'] = $project->id;
@@ -86,7 +88,7 @@ class TaskController extends Controller
         abort_unless(
             $task->project->isOwnedBy($user) || $task->project->hasMember($user),
             403,
-            'You do not have access to this task.'
+            "Vous n'avez pas accès à cette tâche."
         );
 
         return response()->json($this->withRelations($task->load('project:id,name,manager_id', 'project.manager:id,name')));
@@ -94,7 +96,7 @@ class TaskController extends Controller
 
     public function update(Request $request, Task $task): JsonResponse
     {
-        abort_unless($task->project->isOwnedBy($request->user()), 403, 'Only the project manager can do this.');
+        abort_unless($task->project->isOwnedBy($request->user()), 403, 'Seul le responsable du projet peut effectuer cette action.');
 
         $data = $request->validate($this->rules($task->project, creating: false));
 
@@ -168,7 +170,7 @@ class TaskController extends Controller
         abort_unless(
             $task->project->isOwnedBy($user) || $task->isAssignedTo($user),
             403,
-            'You cannot move this task.'
+            "Vous n'êtes pas autorisé à déplacer cette tâche."
         );
 
         $data = $request->validate([
@@ -199,7 +201,7 @@ class TaskController extends Controller
         abort_unless(
             $task->project->isOwnedBy($user) || $task->project->hasMember($user),
             403,
-            'You do not have access to this task.'
+            "Vous n'avez pas accès à cette tâche."
         );
 
         return response()->json($task->events()->with('user:id,name')->limit(100)->get());
@@ -212,7 +214,7 @@ class TaskController extends Controller
         abort_unless(
             $task->project->isOwnedBy($user) || $task->isAssignedTo($user),
             403,
-            'Only the manager and the assignees can comment.'
+            'Seuls le responsable du projet et les employés assignés peuvent commenter.'
         );
 
         $data = $request->validate([
@@ -246,11 +248,11 @@ class TaskController extends Controller
 
     public function destroy(Request $request, Task $task): JsonResponse
     {
-        abort_unless($task->project->isOwnedBy($request->user()), 403, 'Only the project manager can do this.');
+        abort_unless($task->project->isOwnedBy($request->user()), 403, 'Seul le responsable du projet peut effectuer cette action.');
 
         $task->delete();
 
-        return response()->json(['message' => 'Task deleted.']);
+        return response()->json(['message' => 'La tâche a été supprimée.']);
     }
 
     // Validation shared by create and update.
@@ -287,7 +289,9 @@ class TaskController extends Controller
     private function ensureValidDates(Task $task): void
     {
         if ($task->start_date && $task->due_date && $task->due_date->lt($task->start_date)) {
-            abort(422, 'The due date cannot be before the start date.');
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'due_date' => ["La date d'échéance doit être égale ou postérieure à la date de début."],
+            ]);
         }
     }
 

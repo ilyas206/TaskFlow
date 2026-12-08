@@ -17,7 +17,7 @@ class BoardColumnController extends Controller
         abort_unless(
             $project->isOwnedBy($user) || $project->hasMember($user),
             403,
-            'You do not have access to this project.'
+            "Vous n'avez pas accès à ce projet."
         );
 
         return response()->json($project->boardColumns()->get());
@@ -25,7 +25,7 @@ class BoardColumnController extends Controller
 
     public function store(Request $request, Project $project): JsonResponse
     {
-        abort_unless($project->isOwnedBy($request->user()), 403, 'Only the project manager can do this.');
+        abort_unless($project->isOwnedBy($request->user()), 403, 'Seul le responsable du projet peut effectuer cette action.');
 
         $data = $request->validate([
             'name' => [
@@ -50,7 +50,7 @@ class BoardColumnController extends Controller
     public function update(Request $request, BoardColumn $boardColumn): JsonResponse
     {
         $project = $boardColumn->project;
-        abort_unless($project->isOwnedBy($request->user()), 403, 'Only the project manager can do this.');
+        abort_unless($project->isOwnedBy($request->user()), 403, 'Seul le responsable du projet peut effectuer cette action.');
 
         $data = $request->validate([
             'name' => [
@@ -65,7 +65,9 @@ class BoardColumnController extends Controller
         // A project must always keep at least one done column
         if (array_key_exists('is_done', $data) && ! $data['is_done'] && $boardColumn->is_done
             && $this->doneColumnCount($project) === 1) {
-            return response()->json(['message' => 'At least one column must be marked as done.'], 422);
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'is_done' => ['Le tableau doit conserver au moins une colonne marquée comme terminée.'],
+            ]);
         }
 
         $boardColumn->update($data);
@@ -76,20 +78,20 @@ class BoardColumnController extends Controller
     public function destroy(Request $request, BoardColumn $boardColumn): JsonResponse
     {
         $project = $boardColumn->project;
-        abort_unless($project->isOwnedBy($request->user()), 403, 'Only the project manager can do this.');
+        abort_unless($project->isOwnedBy($request->user()), 403, 'Seul le responsable du projet peut effectuer cette action.');
 
         // Only empty columns can be deleted, so no task loses its place on the board
         if ($boardColumn->tasks()->exists()) {
-            return response()->json(['message' => 'Move or delete the tasks in this column first.'], 409);
+            return response()->json(['message' => 'Déplacez ou supprimez les tâches de cette colonne avant de la supprimer.'], 409);
         }
 
         if ($boardColumn->is_done && $this->doneColumnCount($project) === 1) {
-            return response()->json(['message' => 'The last done column cannot be deleted.'], 409);
+            return response()->json(['message' => 'La dernière colonne marquée comme terminée ne peut pas être supprimée.'], 409);
         }
 
         $boardColumn->delete();
 
-        return response()->json(['message' => 'Column deleted.']);
+        return response()->json(['message' => 'La colonne a été supprimée.']);
     }
 
     private function doneColumnCount(Project $project): int

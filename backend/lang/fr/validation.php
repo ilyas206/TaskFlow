@@ -1,0 +1,48 @@
+<?php
+
+return [
+    'accepted' => 'Le champ :attribute doit être accepté.',
+    'after' => 'Le champ :attribute doit être une date postérieure au :date.',
+    'after_or_equal' => 'Le champ :attribute doit être une date postérieure ou égale au :date.',
+    'array' => 'Le champ :attribute doit être une liste valide.',
+    'boolean' => 'Le champ :attribute doit être vrai ou faux.',
+    'date' => 'Le champ :attribute doit être une date valide.',
+    'email' => 'Le champ :attribute doit être une adresse e-mail valide.',
+    'exists' => 'La valeur sélectionnée pour :attribute est invalide.',
+    'in' => 'La valeur sélectionnée pour :attribute est invalide.',
+    'integer' => 'Le champ :attribute doit être un nombre entier.',
+    'max' => [
+        'array' => 'Le champ :attribute ne peut pas contenir plus de :max éléments.',
+        'file' => 'Le fichier :attribute ne peut pas dépasser :max kilo-octets.',
+        'numeric' => 'La valeur de :attribute ne peut pas dépasser :max.',
+        'string' => 'Le champ :attribute ne peut pas dépasser :max caractères.',
+    ],
+    'min' => [
+        'array' => 'Le champ :attribute doit contenir au moins :min éléments.',
+        'file' => 'Le fichier :attribute doit faire au moins :min kilo-octets.',
+        'numeric' => 'La valeur de :attribute doit être au moins :min.',
+        'string' => 'Le champ :attribute doit contenir au moins :min caractères.',
+    ],
+    'required' => 'Le champ :attribute est obligatoire.',
+    'string' => 'Le champ :attribute doit être du texte.',
+    'unique' => 'Cette valeur est déjà utilisée pour :attribute.',
+
+    'attributes' => [
+        'assignee_ids' => 'employés assignés',
+        'assignee_ids.*' => 'employé assigné',
+        'board_column_id' => 'colonne',
+        'body' => 'commentaire',
+        'description' => 'description',
+        'due_date' => "date d'échéance",
+        'email' => 'adresse e-mail',
+        'end_date' => 'date de fin',
+        'is_done' => 'statut de la colonne',
+        'name' => 'nom',
+        'password' => 'mot de passe',
+        'priority' => 'priorité',
+        'role' => 'rôle',
+        'start_date' => 'date de début',
+        'title' => 'titre',
+        'user_id' => 'employé',
+    ],
+];

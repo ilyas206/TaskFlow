@@ -60,7 +60,7 @@ class DashboardController extends Controller
         abort_unless(
             $project->isOwnedBy($user) || $project->hasMember($user),
             403,
-            'You do not have access to this project.'
+            "Vous n'avez pas accès à ce projet."
         );
 
         $tasks = Task::where('project_id', $project->id);

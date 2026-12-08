@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { roleLabels } from '../lib/labels'
+import FieldError from './FieldError'
 
 const INPUT = 'rounded-xl border border-gray-200 px-4 py-2.5 outline-none focus:border-brand-500'
 
@@ -44,11 +45,13 @@ export default function UserForm({ user, isSelf, canAssignManager, onSubmit, onC
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Nom complet
         <input required value={form.name} onChange={setField('name')} className={INPUT} />
+        <FieldError error={error} field="name" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Adresse e-mail
         <input type="email" required value={form.email} onChange={setField('email')} className={INPUT} />
+        <FieldError error={error} field="email" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
@@ -61,6 +64,7 @@ export default function UserForm({ user, isSelf, canAssignManager, onSubmit, onC
           onChange={setField('password')}
           className={INPUT}
         />
+        <FieldError error={error} field="password" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
@@ -77,14 +81,11 @@ export default function UserForm({ user, isSelf, canAssignManager, onSubmit, onC
             </option>
           ))}
         </select>
+        <FieldError error={error} field="role" />
       </label>
 
       {isSelf && (
         <p className="text-sm text-center lg:text-start text-muted md:col-span-2">Vous ne pouvez pas modifier votre propre rôle.</p>
-      )}
-
-      {error && (
-        <p className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 md:col-span-2">{error}</p>
       )}
 
       <div className="flex justify-end gap-3 md:col-span-2">

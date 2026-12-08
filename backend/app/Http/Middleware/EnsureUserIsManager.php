@@ -12,7 +12,9 @@ class EnsureUserIsManager
     {
         // The auth:sanctum middleware runs first, so the user is always set here
         if (! $request->user()?->isManager()) {
-            return response()->json(['message' => 'Forbidden. Managers only.'], 403);
+            return response()->json([
+                'message' => 'Cette action est réservée aux responsables de projet.',
+            ], 403);
         }
 
         return $next($request);

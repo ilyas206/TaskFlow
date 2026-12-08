@@ -7,12 +7,14 @@ import { useAuth } from '../context/AuthContext'
 import { useColumnMutations } from '../hooks/useColumnMutations'
 import { useTaskMutations } from '../hooks/useTaskMutations'
 import BoardImg from '../assets/kanban_board.png'
-import { getErrorMessage } from '../lib/errors'
+import { getErrorMessage, getFieldErrors } from '../lib/errors'
 import { priorityLabels } from '../lib/labels'
+import { showToast } from '../lib/toasts'
 import KanbanBoard from './KanbanBoard'
 import TaskDetailModal from './TaskDetailModal'
 import TaskForm from './TaskForm'
 import Loader from './Loader'
+import FieldError from './FieldError'
 
 const SELECT = 'w-full rounded-xl border border-gray-200 px-2 lg:px-3 py-2 text-xs lg:text-sm outline-none focus:border-brand-500'
 
@@ -25,7 +27,6 @@ export default function ProjectBoard({ project }) {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [columnToRename, setColumnToRename] = useState(null)
   const [columnName, setColumnName] = useState('')
-  const [renameError, setRenameError] = useState('')
   const [filterAssignee, setFilterAssignee] = useState('')
   const [filterPriority, setFilterPriority] = useState('')
 
@@ -66,6 +67,12 @@ export default function ProjectBoard({ project }) {
     }
   }
 
+  function cancelTaskForm() {
+    setEditor(null)
+    taskMutations.create.reset()
+    taskMutations.update.reset()
+  }
+
   function handleDeleteTask(task) {
     requestDelete('task', task)
   }
@@ -101,14 +108,12 @@ export default function ProjectBoard({ project }) {
     if (!columnMutations.update.isPending) columnMutations.update.reset()
     setColumnToRename(column)
     setColumnName(column.name)
-    setRenameError('')
   }
 
   function closeRenameDialog() {
     if (columnMutations.update.isPending) return
 
     setColumnToRename(null)
-    setRenameError('')
     columnMutations.update.reset()
   }
 
@@ -117,28 +122,30 @@ export default function ProjectBoard({ project }) {
     const name = columnName.trim()
     if (!columnToRename || !name || name === columnToRename.name) return
 
-    setRenameError('')
     columnMutations.update.mutate(
       { id: columnToRename.id, data: { name } },
       {
         onSuccess: () => setColumnToRename(null),
-        onError: (error) => setRenameError(getErrorMessage(error)),
       },
     )
   }
 
+  function showFieldErrorToast(error) {
+    if (Object.keys(getFieldErrors(error)).length > 0) {
+      showToast(getErrorMessage(error))
+    }
+  }
+
   function handleToggleDoneColumn(column) {
-    columnMutations.update.mutate({ id: column.id, data: { is_done: !column.is_done } })
+    columnMutations.update.mutate(
+      { id: column.id, data: { is_done: !column.is_done } },
+      { onError: showFieldErrorToast }
+    )
   }
 
   function handleDeleteColumn(column) {
     requestDelete('column', column)
   }
-
-  const errors = [
-    taskMutations.move.error,
-    !columnToRename && columnMutations.update.error,
-  ].filter(Boolean)
 
   const loadFailed = columnsQuery.isError || tasksQuery.isError
   const deleteMutation = deleteTarget ? getDeleteMutation(deleteTarget.type) : null
@@ -198,9 +205,9 @@ export default function ProjectBoard({ project }) {
             columns={columns}
             members={project.members}
             onSubmit={handleSubmit}
-            onCancel={() => {setEditor(null); taskMutations.create.reset()}}
+            onCancel={cancelTaskForm}
             isSubmitting={isSaving}
-            error={saveError ? getErrorMessage(saveError) : ''}
+            error={saveError}
           />
         </div>
       )}
@@ -214,7 +221,6 @@ export default function ProjectBoard({ project }) {
       {loadFailed && (
         <div className="flex flex-col items-center justify-center mt-10">
           <img src={BoardImg} className="w-72 mb-5" />
-          <p className="text-muted">Impossible de charger le tableau.</p>
           <button
             onClick={() => {
               columnsQuery.refetch()
@@ -236,7 +242,10 @@ export default function ProjectBoard({ project }) {
             currentUserId={user?.id}
             onOpenTask={(task) => setOpenTaskId(task.id)}
             onMove={(taskId, boardColumnId) =>
-              taskMutations.move.mutate({ id: taskId, boardColumnId })
+              taskMutations.move.mutate(
+                { id: taskId, boardColumnId },
+                { onError: showFieldErrorToast }
+              )
             }
             onEditTask={(task) => setEditor(task)}
             onDeleteTask={handleDeleteTask}
@@ -244,17 +253,12 @@ export default function ProjectBoard({ project }) {
             onToggleDoneColumn={handleToggleDoneColumn}
             onDeleteColumn={handleDeleteColumn}
             onAddColumn={columnMutations.create.mutate}
+            onCancelAddColumn={() => columnMutations.create.reset()}
             isAddingColumn={columnMutations.create.isPending}
-            addColumnError={columnMutations.create.error ? getErrorMessage(columnMutations.create.error) : ''}
+            addColumnError={columnMutations.create.error}
           />
         </div>
       )}
-
-      {errors.map((error, index) => (
-        <p key={index} className="mt-4 text-sm text-red-600">
-          {getErrorMessage(error)}
-        </p>
-      ))}
 
       {columnToRename && (
         <div
@@ -307,12 +311,7 @@ export default function ProjectBoard({ project }) {
               disabled={columnMutations.update.isPending}
               className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-50 disabled:opacity-60"
             />
-
-            {renameError && (
-              <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-                {renameError}
-              </p>
-            )}
+            <FieldError error={columnMutations.update.error} field="name" />
 
             <div className="mt-7 flex justify-end gap-3">
               <button
@@ -378,12 +377,6 @@ export default function ProjectBoard({ project }) {
                 <X size={18} />
               </button>
             </div>
-
-            {deleteMutation.error && (
-              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-                {getErrorMessage(deleteMutation.error)}
-              </p>
-            )}
 
             <div className="mt-7 flex justify-end gap-3">
               <button

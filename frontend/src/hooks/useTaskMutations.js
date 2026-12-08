@@ -7,11 +7,13 @@ export function useTaskMutations(projectId) {
 
   const create = useMutation({
     mutationFn: (data) => tasksApi.create(projectId, data),
+    meta: { fieldErrors: true },
     onSuccess: invalidateTaskData,
   })
 
   const update = useMutation({
     mutationFn: ({ id, data }) => tasksApi.update(id, data),
+    meta: { fieldErrors: true },
     onSuccess: invalidateTaskData,
   })
 
@@ -20,6 +22,7 @@ export function useTaskMutations(projectId) {
   const move = useMutation({
     // 3 - Send the move request to the server.
     mutationFn: ({ id, boardColumnId }) => tasksApi.move(id, boardColumnId),
+    meta: { fieldErrors: true },
     onMutate: async ({ id, boardColumnId }) => {
       const key = taskKeys.project(projectId)
       await queryClient.cancelQueries({ queryKey: key })

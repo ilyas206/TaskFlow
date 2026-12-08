@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        app()->setLocale('fr');
+        config(['app.fallback_locale' => 'fr']);
     }
 }

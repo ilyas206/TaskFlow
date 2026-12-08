@@ -12,7 +12,7 @@ export default function TasksAccordion({ mobile = false }) {
   const [open, setOpen] = useState(() => !mobile && isTaskBoard)
 
   // Same cache key as the projects page, so no extra request is made
-  const { data: projects, isPending, isError } = useQuery({
+  const { data: projects, isPending } = useQuery({
     queryKey: projectKeys.list,
     queryFn: projectsApi.list,
   })
@@ -49,7 +49,6 @@ export default function TasksAccordion({ mobile = false }) {
           }
         >
           {isPending && <p className="px-2 py-1.5 text-xs text-brand-500">Un instant, s'il vous plaît....</p>}
-          {isError && <p className="px-2 py-1.5 text-xs text-red-600">Impossible de charger.</p>}
           {projects?.length === 0 && <p className="px-2 py-1.5 text-xs text-muted">Aucun projet.</p>}
 
           {projects?.map((project) => (

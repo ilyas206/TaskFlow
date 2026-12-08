@@ -5,17 +5,8 @@ import { invalidateUserData, userKeys, usersApi } from '../api/users'
 import UserForm from '../components/UserForm'
 import { useAuth } from '../context/AuthContext'
 import UsersImg from '../assets/users_not_loaded.png'
-import { getErrorMessage } from '../lib/errors'
 import Loader from '../components/Loader'
 import UserAvatar from '../components/UserAvatar'
-
-// The backend returns 409 when a user still manages projects. Show a clear French message for it.
-function getUserErrorMessage(error) {
-  if (error?.response?.status === 409) {
-    return "Cet utilisateur gère encore des projets. Réassignez-les ou supprimez-les d'abord."
-  }
-  return getErrorMessage(error)
-}
 
 export default function UsersPage() {
   const { user: currentUser, isAdmin } = useAuth()
@@ -40,6 +31,7 @@ export default function UsersPage() {
 
   const createMutation = useMutation({
     mutationFn: usersApi.create,
+    meta: { fieldErrors: true },
     onSuccess: () => {
       invalidateUserData()
       setEditor(null)
@@ -48,6 +40,7 @@ export default function UsersPage() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => usersApi.update(id, data),
+    meta: { fieldErrors: true },
     onSuccess: () => {
       invalidateUserData()
       setEditor(null)
@@ -68,6 +61,12 @@ export default function UsersPage() {
     } else {
       updateMutation.mutate({ id: editor.id, data })
     }
+  }
+
+  function cancelEditor() {
+    setEditor(null)
+    createMutation.reset()
+    updateMutation.reset()
   }
 
   function handleDelete(user) {
@@ -127,9 +126,9 @@ export default function UsersPage() {
             isSelf={editor !== 'new' && editor.id === currentUser?.id}
             canAssignManager={isAdmin}
             onSubmit={handleSubmit}
-            onCancel={() => setEditor(null)}
+            onCancel={cancelEditor}
             isSubmitting={isSaving}
-            error={saveError ? getUserErrorMessage(saveError) : ''}
+            error={saveError}
           />
         </section>
       )}
@@ -142,7 +141,6 @@ export default function UsersPage() {
         {isError && (
           <div className="flex flex-col items-center justify-center mt-10">
             <img src={UsersImg} className="w-72 mb-5" />
-            <p className="text-muted">Impossible de charger les utilisateurs.</p>
             <button
               onClick={() => refetch()}
               className="mt-3 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"
@@ -242,12 +240,6 @@ export default function UsersPage() {
                 <X size={18} />
               </button>
             </div>
-
-            {deleteMutation.isError && (
-              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-                {getUserErrorMessage(deleteMutation.error)}
-              </p>
-            )}
 
             <div className="mt-7 flex justify-end gap-3">
               <button

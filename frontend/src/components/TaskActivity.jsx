@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { getFieldError } from '../lib/errors'
 import { describeEvent, formatEventTime, getAvatarColor, initials } from '../lib/taskEvents'
 import Loader from './Loader'
 
@@ -23,15 +24,15 @@ export default function TaskActivity({
     try {
       await onUpdateComment(eventId, draft.trim())
       setEditingId(null)
-    } catch {
-      setError('Impossible de modifier le commentaire.')
+    } catch (requestError) {
+      setError(getFieldError(requestError, 'body'))
     }
   }
 
   if (isPending) {
     return <div className="flex min-h-72 flex-1 items-center justify-center"><Loader /></div>
   }
-  if (isError) return <p className="text-sm text-red-600">Impossible de charger l'activité.</p>
+  if (isError) return null
   if (events.length === 0) return <p className="flex min-h-72 flex-1 items-center justify-center text-sm text-muted">Aucune activité pour le moment.</p>
 
   return (
@@ -59,6 +60,7 @@ export default function TaskActivity({
                         type="button"
                         onClick={() => {
                             setDraft(event.body)
+                            setError('')
                             setEditingId(event.id)
                         }}
                         title="Modifier"
@@ -91,10 +93,13 @@ export default function TaskActivity({
                       onChange={(e) => setDraft(e.target.value)}
                       className="rounded-xl border border-gray-200 bg-card px-4 py-3 text-sm outline-none focus:border-brand-500"
                     />
-                    {error && <p className="text-sm text-red-600">{error}</p>}
+                    {error && <p className="text-xs text-red-600 sm:text-sm">{error}</p>}
                     <div className="flex justify-end gap-2">
                       <button
-                        onClick={() => setEditingId(null)}
+                        onClick={() => {
+                          setError('')
+                          setEditingId(null)
+                        }}
                         className="rounded-xl px-3 py-1.5 text-sm font-semibold text-muted hover:bg-surface"
                       >
                         Annuler

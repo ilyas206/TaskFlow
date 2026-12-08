@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { priorityLabels } from '../lib/labels'
+import FieldError from './FieldError'
 
 const INPUT = 'rounded-xl border border-gray-200 px-4 py-2.5 outline-none focus:border-brand-500'
 
@@ -49,11 +50,13 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         Titre
         <input required value={form.title} onChange={setField('title')} className={INPUT} />
+        <FieldError error={error} field="title" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         Description
         <textarea rows={3} value={form.description} onChange={setField('description')} className={INPUT} />
+        <FieldError error={error} field="description" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
@@ -66,6 +69,7 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
             </option>
           ))}
         </select>
+        <FieldError error={error} field="board_column_id" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
@@ -77,6 +81,7 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
             </option>
           ))}
         </select>
+        <FieldError error={error} field="priority" />
       </label>
 
       <fieldset className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
@@ -108,21 +113,20 @@ export default function TaskForm({ task, columns, members, onSubmit, onCancel, i
             })}
           </div>
         )}
+        <FieldError error={error} field="assignee_ids" />
       </fieldset>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Date de début
         <input type="date" value={form.start_date} onChange={setField('start_date')} className={INPUT} />
+        <FieldError error={error} field="start_date" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Date limite
         <input type="date" value={form.due_date} onChange={setField('due_date')} className={INPUT} />
+        <FieldError error={error} field="due_date" />
       </label>
-
-      {error && (
-        <p className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 md:col-span-2">{error}</p>
-      )}
 
       <div className="flex justify-end gap-3 md:col-span-2">
         <button

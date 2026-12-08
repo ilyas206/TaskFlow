@@ -11,8 +11,8 @@ class TaskEventController extends Controller
     // Only the author can edit a comment
     public function update(Request $request, TaskEvent $event): JsonResponse
     {
-        abort_unless($event->type === 'comment', 422, 'Only comments can be edited.');
-        abort_unless($event->user_id === $request->user()->id, 403, 'You can only edit your own comments.');
+        abort_unless($event->type === 'comment', 422, 'Seuls les commentaires peuvent être modifiés.');
+        abort_unless($event->user_id === $request->user()->id, 403, 'Vous ne pouvez modifier que vos propres commentaires.');
 
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
@@ -31,12 +31,12 @@ class TaskEventController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($event->type === 'comment', 422, 'Only comments can be deleted.');
+        abort_unless($event->type === 'comment', 422, 'Seuls les commentaires peuvent être supprimés.');
 
         $isAuthor = $event->user_id === $user->id;
         $isProjectManager = $event->task->project->isOwnedBy($user);
 
-        abort_unless($isAuthor || $isProjectManager, 403, 'You cannot delete this comment.');
+        abort_unless($isAuthor || $isProjectManager, 403, 'Vous ne pouvez pas supprimer ce commentaire.');
 
         // Log the deletion before removing the comment. The comment's text is not kept,
         // only the author's name, so the history stays short and respectful.
@@ -47,6 +47,6 @@ class TaskEventController extends Controller
 
         $event->delete();
 
-        return response()->json(['message' => 'Comment deleted.']);
+        return response()->json(['message' => 'Le commentaire a été supprimé.']);
     }
 }

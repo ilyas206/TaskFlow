@@ -5,13 +5,13 @@ import { columnKeys, columnsApi } from '../api/columns'
 import { taskKeys, tasksApi } from '../api/tasks'
 import { useAuth } from '../context/AuthContext'
 import { useTaskMutations } from '../hooks/useTaskMutations'
-import { getErrorMessage } from '../lib/errors'
 import { formatDate } from '../lib/format'
 import { priorityLabels } from '../lib/labels'
 import { queryClient } from '../lib/queryClient'
 import { getAvatarColor, initials } from '../lib/taskEvents'
 import TaskActivity from './TaskActivity'
 import Loader from './Loader'
+import FieldError from './FieldError'
 import tasksImg from '../assets/tasks_not_loaded.png'
 
 const priorityStyles = {
@@ -45,6 +45,7 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
 
   const addComment = useMutation({
     mutationFn: (body) => tasksApi.addComment(taskId, body),
+    meta: { fieldErrors: true },
     onSuccess: () => {
       setComment('')
       queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) })
@@ -53,6 +54,7 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
 
   const updateComment = useMutation({
     mutationFn: ({ id, body }) => tasksApi.updateComment(id, body),
+    meta: { fieldErrors: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) }),
   })
 
@@ -105,7 +107,22 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
             {taskQuery.isError ?
               <div className="flex flex-col items-center justify-center py-10">
                 <img src={tasksImg} className="w-72 mb-5" />
-                <p className="text-muted">Impossible de charger la tâche.</p>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => taskQuery.refetch()}
+                    className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+                  >
+                    Réessayer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="rounded-xl px-4 py-2 text-sm font-semibold text-muted hover:bg-surface"
+                  >
+                    Fermer
+                  </button>
+                </div>
               </div> 
             : <div className="flex h-72 items-center justify-center">
               <Loader />
@@ -175,9 +192,7 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                     </option>
                   ))}
                 </select>
-                {mutations.move.isError && (
-                  <p className="mt-2 text-sm text-red-600">{getErrorMessage(mutations.move.error)}</p>
-                )}
+                <FieldError error={mutations.move.error} field="board_column_id" />
               </div>
 
               <div>
@@ -233,9 +248,7 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                     placeholder="Écrire un commentaire..."
                     className="rounded-xl border border-gray-200 bg-card px-4 py-3 text-sm outline-none focus:border-brand-500"
                   />
-                  {addComment.isError && (
-                    <p className="text-sm text-red-600">{getErrorMessage(addComment.error)}</p>
-                  )}
+                  <FieldError error={addComment.error} field="body" />
                 </form>
               )}
 

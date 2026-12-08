@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import FieldError from '../components/FieldError'
 
 export default function LoginPage() {
   const { user, login, isLoggingIn } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
 
   // Already logged in: skip the login form
   if (user) {
@@ -16,18 +17,13 @@ export default function LoginPage() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    setError('')
+    setError(null)
 
     try {
       await login(email, password)
       navigate('/', { replace: true })
-    } catch (err) {
-      // Axios puts the HTTP status in err.response. 422 means wrong credentials.
-      if (err.response?.status === 422) {
-        setError('Adresse e-mail ou mot de passe incorrect.')
-      } else {
-        setError('Impossible de se connecter. Vérifiez que le serveur fonctionne.')
-      }
+    } catch (requestError) {
+      setError(requestError)
     }
   }
 
@@ -47,6 +43,7 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               className="rounded-xl border border-gray-200 px-4 py-2.5 outline-none focus:border-brand-500"
             />
+            <FieldError error={error} field="email" />
           </label>
 
           <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
@@ -58,11 +55,8 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="rounded-xl border border-gray-200 px-4 py-2.5 outline-none focus:border-brand-500"
             />
+            <FieldError error={error} field="password" />
           </label>
-
-          {error && (
-            <p className="rounded-xl bg-red-50 px-2 py-2.5 text-center text-xs lg:text-sm text-red-600">{error}</p>
-          )}
 
           <button
             type="submit"

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { Plus } from 'lucide-react'
 import KanbanColumn from './KanbanColumn'
+import FieldError from './FieldError'
 
 export default function KanbanBoard({
   columns,
@@ -16,6 +17,7 @@ export default function KanbanBoard({
   onToggleDoneColumn,
   onDeleteColumn,
   onAddColumn,
+  onCancelAddColumn,
   isAddingColumn,
   addColumnError,
 }) {
@@ -58,7 +60,12 @@ export default function KanbanBoard({
         ))}
 
         {isManager && (
-          <AddColumnForm onAdd={onAddColumn} isSaving={isAddingColumn} error={addColumnError} />
+          <AddColumnForm
+            onAdd={onAddColumn}
+            onCancel={onCancelAddColumn}
+            isSaving={isAddingColumn}
+            error={addColumnError}
+          />
         )}
       </div>
     </DndContext>
@@ -100,6 +107,7 @@ function AddColumnForm({ onAdd, isSaving, error }) {
   function handleClose(){
     setOpen(false)
     setName('')
+    onCancel()
   }
 
   return (
@@ -126,7 +134,7 @@ function AddColumnForm({ onAdd, isSaving, error }) {
         Colonne terminée
       </label>
 
-      {(error && name) && <p className="text-sm text-red-600">{error}</p>}
+      <FieldError error={error} field="name" />
 
       <div className="flex justify-end gap-2 pt-5">
         <button

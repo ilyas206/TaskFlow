@@ -6,7 +6,6 @@ import { invalidateProjectData, projectKeys, projectsApi } from '../api/projects
 import ProjectForm from '../components/ProjectForm'
 import StatusBadge from '../components/StatusBadge'
 import { useAuth } from '../context/AuthContext'
-import { getErrorMessage } from '../lib/errors'
 import { formatDate } from '../lib/format'
 import Loader from '../components/Loader'
 import projectsImg from '../assets/projects_not_loaded.png'
@@ -22,11 +21,17 @@ export default function ProjectsPage() {
 
   const createMutation = useMutation({
     mutationFn: projectsApi.create,
+    meta: { fieldErrors: true },
     onSuccess: () => {
       invalidateProjectData()
       setShowForm(false)
     },
   })
+
+  function cancelCreate() {
+    setShowForm(false)
+    createMutation.reset()
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
@@ -56,9 +61,9 @@ export default function ProjectsPage() {
           <h2 className="mb-6 text-base lg:text-lg font-semibold text-ink">Nouveau projet</h2>
           <ProjectForm
             onSubmit={(data) => createMutation.mutate(data)}
-            onCancel={() => setShowForm(false)}
+            onCancel={cancelCreate}
             isSubmitting={createMutation.isPending}
-            error={createMutation.isError ? getErrorMessage(createMutation.error) : ''}
+            error={createMutation.error}
           />
         </section>
       )}
@@ -72,7 +77,6 @@ export default function ProjectsPage() {
       {isError && (
         <div className="flex flex-col items-center justify-center rounded-3xl bg-card p-10 shadow-sm">
           <img src={projectsImg} className="w-72 mb-5" />
-          <p className="text-muted">Impossible de charger les projets.</p>
           <button
             onClick={() => refetch()}
             className="mt-4 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"

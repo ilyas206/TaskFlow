@@ -14,11 +14,13 @@ export function useColumnMutations(projectId) {
 
   const create = useMutation({
     mutationFn: (data) => columnsApi.create(projectId, data),
+    meta: { fieldErrors: true },
     onSuccess: refresh,
   })
 
   const update = useMutation({
     mutationFn: ({ id, data }) => columnsApi.update(id, data),
+    meta: { fieldErrors: true },
     onSuccess: refresh,
   })
 

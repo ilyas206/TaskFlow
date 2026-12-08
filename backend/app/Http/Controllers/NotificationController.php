@@ -33,13 +33,13 @@ class NotificationController extends Controller
         $notification = $request->user()->notifications()->whereKey($id)->firstOrFail();
         $notification->markAsRead();
 
-        return response()->json(['message' => 'Marked as read.']);
+        return response()->json(['message' => 'La notification a été marquée comme lue.']);
     }
 
     public function markAllRead(Request $request): JsonResponse
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
-        return response()->json(['message' => 'All marked as read.']);
+        return response()->json(['message' => 'Toutes les notifications ont été marquées comme lues.']);
     }
 }

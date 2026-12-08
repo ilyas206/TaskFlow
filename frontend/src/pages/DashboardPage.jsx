@@ -33,7 +33,6 @@ function QueryState({ isError, onRetry }) {
     return (
       <div className="flex flex-col items-center justify-center rounded-3xl bg-card p-10 shadow-sm">
         <img src={dashboardImg} className="w-72 mb-5" />
-        <p className="text-muted">Impossible de charger le tableau de bord.</p>
         <button
           onClick={onRetry}
           className="mt-4 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { projectStatusLabels } from '../lib/labels'
+import FieldError from './FieldError'
 
 const INPUT = 'rounded-xl border border-gray-200 px-4 py-2.5 outline-none focus:border-brand-500'
 
@@ -30,6 +31,7 @@ export default function ProjectForm({ project, onSubmit, onCancel, isSubmitting,
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
         Nom du projet
         <input required value={form.name} onChange={setField('name')} className={INPUT} />
+        <FieldError error={error} field="name" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
@@ -40,16 +42,19 @@ export default function ProjectForm({ project, onSubmit, onCancel, isSubmitting,
           onChange={setField('description')}
           className={INPUT}
         />
+        <FieldError error={error} field="description" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Date de début
         <input type="date" required value={form.start_date} onChange={setField('start_date')} className={INPUT} />
+        <FieldError error={error} field="start_date" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink">
         Date de fin
         <input type="date" required value={form.end_date} onChange={setField('end_date')} className={INPUT} />
+        <FieldError error={error} field="end_date" />
       </label>
 
       <label className="flex flex-col gap-2 text-xs lg:text-sm font-medium text-ink md:col-span-2">
@@ -61,11 +66,8 @@ export default function ProjectForm({ project, onSubmit, onCancel, isSubmitting,
             </option>
           ))}
         </select>
+        <FieldError error={error} field="status" />
       </label>
-
-      {error && (
-        <p className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-600 md:col-span-2">{error}</p>
-      )}
 
       <div className="flex justify-end gap-3 md:col-span-2">
         <button

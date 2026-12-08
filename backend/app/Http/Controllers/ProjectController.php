@@ -69,9 +69,9 @@ class ProjectController extends Controller
         // Check the dates together, because the update may change only one of them
         $project->fill($data);
         if ($project->end_date->lt($project->start_date)) {
-            return response()->json([
-                'message' => 'The end date cannot be before the start date.',
-            ], 422);
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'end_date' => ['La date de fin doit être égale ou postérieure à la date de début.'],
+            ]);
         }
 
         $project->save();
@@ -86,7 +86,7 @@ class ProjectController extends Controller
         // Membership rows are deleted automatically 
         $project->delete();
 
-        return response()->json(['message' => 'Project deleted.']);
+        return response()->json(['message' => 'Le projet a été supprimé.']);
     }
 
     public function addMember(Request $request, Project $project): JsonResponse
@@ -126,12 +126,12 @@ class ProjectController extends Controller
         $isOwner = $user->id === $project->manager_id;
         $isMember = $project->members()->whereKey($user->id)->exists();
 
-        abort_unless($isOwner || $isMember, 403, 'You do not have access to this project.');
+        abort_unless($isOwner || $isMember, 403, "Vous n'avez pas accès à ce projet.");
     }
 
     // Only the manager who owns the project can change it
     private function authorizeOwner(User $user, Project $project): void
     {
-        abort_unless($user->id === $project->manager_id, 403, 'Only the project manager can do this.');
+        abort_unless($user->id === $project->manager_id, 403, 'Seul le responsable du projet peut effectuer cette action.');
     }
 }

@@ -7,7 +7,6 @@ import { formatDate } from '../lib/format'
 import { columnKeys, columnsApi } from '../api/columns'
 import { useAuth } from '../context/AuthContext'
 import { useTaskMutations } from '../hooks/useTaskMutations'
-import { getErrorMessage } from '../lib/errors'
 import TaskForm from './TaskForm'
 import Loader from './Loader'
 import TaskDetailModal from './TaskDetailModal'
@@ -74,7 +73,7 @@ export default function ProjectTaskList({ project }) {
             onSubmit={handleCreate}
             onCancel={() => {setCreating(false); taskMutations.create.reset()}}
             isSubmitting={taskMutations.create.isPending}
-            error={taskMutations.create.error ? getErrorMessage(taskMutations.create.error) : ''}
+            error={taskMutations.create.error}
           />
         </div>
       )}
@@ -86,7 +85,6 @@ export default function ProjectTaskList({ project }) {
       {isError && (
         <div className="flex flex-col items-center justify-center rounded-3xl bg-card p-10 shadow-sm">
         <img src={tasksImg} className="w-72 mb-5" />
-        <p className="text-muted">Impossible de charger les tâches.</p>
         <button
           onClick={() => refetch()}
           className="mt-4 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"

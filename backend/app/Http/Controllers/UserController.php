@@ -28,7 +28,7 @@ class UserController extends Controller
 
         // Only the administrator can create manager accounts
         if ($data['role'] === 'manager' && ! $request->user()->is_admin) {
-            return $this->forbidden('Only the administrator can create manager accounts.');
+            return $this->forbidden('Seul un administrateur peut créer des comptes de responsable.');
         }
 
         $user = User::create($data);
@@ -41,7 +41,7 @@ class UserController extends Controller
         $actor = $request->user();
 
         if (! $this->canEdit($actor, $user)) {
-            return $this->forbidden('You cannot modify this account.');
+            return $this->forbidden('Vous ne pouvez pas modifier ce compte.');
         }
 
         $data = $request->validate([
@@ -56,18 +56,20 @@ class UserController extends Controller
 
         if (isset($data['role']) && $data['role'] !== $user->role) {
             if ($user->id === $actor->id) {
-                return response()->json(['message' => 'You cannot change your own role.'], 422);
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'role' => ['Vous ne pouvez pas modifier votre propre rôle.'],
+                ]);
             }
 
             // Only the administrator can promote an employee to manager
             if ($data['role'] === 'manager' && ! $actor->is_admin) {
-                return $this->forbidden('Only the administrator can promote users to manager.');
+                return $this->forbidden('Seul un administrateur peut promouvoir un utilisateur au rôle de responsable.');
             }
 
             // A manager who still owns projects cannot become an employee
             if ($user->role === 'manager' && Project::where('manager_id', $user->id)->exists()) {
                 return response()->json([
-                    'message' => 'This user still manages projects. Reassign or delete them first.',
+                    'message' => 'Cet utilisateur est encore responsable de projets. Réattribuez-les ou supprimez-les avant de changer son rôle.',
                 ], 409);
             }
         }
@@ -89,11 +91,11 @@ class UserController extends Controller
         $actor = $request->user();
 
         if ($user->id === $actor->id) {
-            return response()->json(['message' => 'You cannot delete your own account.'], 422);
+            return response()->json(['message' => 'Vous ne pouvez pas supprimer votre propre compte.'], 422);
         }
 
         if (! $this->canDelete($actor, $user)) {
-            return $this->forbidden('You cannot delete this account.');
+            return $this->forbidden('Vous ne pouvez pas supprimer ce compte.');
         }
 
         try {
@@ -102,13 +104,13 @@ class UserController extends Controller
             // PostgreSQL error 23503 = foreign key violation (the user still manages projects)
             if ($e->getCode() === '23503') {
                 return response()->json([
-                    'message' => 'This user still manages projects. Reassign or delete them first.',
+                    'message' => 'Cet utilisateur est encore responsable de projets. Réattribuez ses projets avant de supprimer son compte.',
                 ], 409);
             }
             throw $e;
         }
 
-        return response()->json(['message' => 'User deleted.']);
+        return response()->json(['message' => "L'utilisateur a été supprimé."]);
     }
 
     // Own profile: always allowed (role changes are checked separately)

@@ -10,8 +10,8 @@ import ProjectForm from '../components/ProjectForm'
 import StatusBadge from '../components/StatusBadge'
 import TaskBreakdown from '../components/TaskBreakdown'
 import ProjectTaskList from '../components/ProjectTaskList'
+import FieldError from '../components/FieldError'
 import { useAuth } from '../context/AuthContext'
-import { getErrorMessage } from '../lib/errors'
 import { formatDate } from '../lib/format'
 import Loader from '../components/Loader'
 
@@ -46,6 +46,7 @@ export default function ProjectDetailPage() {
 
   const updateMutation = useMutation({
     mutationFn: (data) => projectsApi.update(id, data),
+    meta: { fieldErrors: true },
     onSuccess: () => {
       invalidateProjectData()
       setEditing(false)
@@ -62,6 +63,7 @@ export default function ProjectDetailPage() {
 
   const addMemberMutation = useMutation({
     mutationFn: (userId) => projectsApi.addMember(id, userId),
+    meta: { fieldErrors: true },
     onSuccess: () => {
       invalidateProjectData()
       setSelectedUserId('')
@@ -72,6 +74,11 @@ export default function ProjectDetailPage() {
     mutationFn: (userId) => projectsApi.removeMember(id, userId),
     onSuccess: () => invalidateProjectData(),
   })
+
+  function cancelEdit() {
+    setEditing(false)
+    updateMutation.reset()
+  }
 
   if (projectQuery.isPending) {
     return (
@@ -85,7 +92,6 @@ export default function ProjectDetailPage() {
   if (projectQuery.isError) {
     return (
       <div className="rounded-3xl bg-card p-10 shadow-sm">
-        <p className="text-muted">Projet introuvable ou accès refusé.</p>
         <Link to="/projets" className="mt-4 inline-block font-semibold text-brand-600">
           Retour aux projets
         </Link>
@@ -177,9 +183,9 @@ export default function ProjectDetailPage() {
             key={project.id}
             project={project}
             onSubmit={(data) => updateMutation.mutate(data)}
-            onCancel={() => setEditing(false)}
+            onCancel={cancelEdit}
             isSubmitting={updateMutation.isPending}
-            error={updateMutation.isError ? getErrorMessage(updateMutation.error) : ''}
+            error={updateMutation.error}
           />
         </section>
       )}
@@ -205,9 +211,11 @@ export default function ProjectDetailPage() {
                 </p>
               )}
             </>
-          ) : (
-            <p className="mt-4 text-muted">Statistiques indisponibles.</p>
-          )}
+          ) : statsQuery.isPending ? (
+            <div className="mt-4 flex h-24 items-center justify-center">
+              <Loader />
+            </div>
+          ) : null}
         </section>
 
         <section className="rounded-3xl bg-card p-6 shadow-sm">
@@ -247,6 +255,7 @@ export default function ProjectDetailPage() {
           {isManager && (
             <div className="mt-6 flex flex-col gap-3  pt-6">
               <select
+                aria-label="Choisir un employé"
                 value={selectedUserId}
                 onChange={(event) => setSelectedUserId(event.target.value)}
                 className="rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500"
@@ -258,6 +267,7 @@ export default function ProjectDetailPage() {
                   </option>
                 ))}
               </select>
+              <FieldError error={addMemberMutation.error} field="user_id" />
 
               <button
                 onClick={() => addMemberMutation.mutate(Number(selectedUserId))}
@@ -267,11 +277,6 @@ export default function ProjectDetailPage() {
                 {addMemberMutation.isPending ? 'Ajout en cours...' : 'Ajouter au projet'}
               </button>
 
-              {(addMemberMutation.isError || removeMemberMutation.isError) && (
-                <p className="text-sm text-red-600">
-                  {getErrorMessage(addMemberMutation.error ?? removeMemberMutation.error)}
-                </p>
-              )}
             </div>
           )}
         </section>
@@ -318,12 +323,6 @@ export default function ProjectDetailPage() {
                 <X size={18} />
               </button>
             </div>
-
-            {deleteMutation.isError && (
-              <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-                {getErrorMessage(deleteMutation.error)}
-              </p>
-            )}
 
             <div className="mt-7 flex justify-end gap-3">
               <button

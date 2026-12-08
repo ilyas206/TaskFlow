@@ -24,7 +24,7 @@ class AuthController extends Controller
         // This avoids revealing which emails have accounts.
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['Invalid credentials.'],
+                'email' => ["L'adresse e-mail ou le mot de passe est incorrect."],
             ]);
         }
 
@@ -42,7 +42,7 @@ class AuthController extends Controller
         // Delete only the token used for this request, so other devices stay logged in
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Logged out.']);
+        return response()->json(['message' => 'Vous êtes déconnecté.']);
     }
 
     public function me(Request $request): JsonResponse

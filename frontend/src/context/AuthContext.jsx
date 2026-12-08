@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { authApi } from '../api/auth'
 import { tokenStore } from '../lib/api'
+import { getErrorMessage } from '../lib/errors'
+import { showToast } from '../lib/toasts'
 
 const AuthContext = createContext(null)
 
@@ -21,6 +23,7 @@ export function AuthProvider({ children }) {
 
   const loginMutation = useMutation({
     mutationFn: authApi.login,
+    meta: { fieldErrors: true },
     onSuccess: (data) => {
       tokenStore.set(data.token)
       queryClient.setQueryData(userQueryKey, data.user)
@@ -31,8 +34,8 @@ export function AuthProvider({ children }) {
     mutationFn: async () => {
       try {
         await authApi.logout()
-      } catch {
-        // Even if the server call fails, the local session is still cleared
+      } catch (error) {
+        showToast(getErrorMessage(error))
       }
     },
     onSettled: () => {
