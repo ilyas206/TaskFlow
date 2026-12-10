@@ -10,12 +10,17 @@ export default function TaskActivity({
   events,
   isPending,
   isError,
+  isFetching,
+  onRetry,
   canModerate,
+  isSaving,
+  isDeleting,
   onUpdateComment,
   onDeleteComment,
 }) {
   const { user } = useAuth()
   const [editingId, setEditingId] = useState(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
 
@@ -25,19 +30,47 @@ export default function TaskActivity({
       await onUpdateComment(eventId, draft.trim())
       setEditingId(null)
     } catch (requestError) {
-      setError(getFieldError(requestError, 'body'))
+      setError(getFieldError(requestError, 'body') || 'Impossible d’enregistrer le commentaire. Réessayez.')
     }
   }
 
   if (isPending) {
     return <div className="flex min-h-72 flex-1 items-center justify-center"><Loader /></div>
   }
-  if (isError) return null
+  if (isError && events.length === 0) {
+    return (
+      <div role="alert" className="flex min-h-72 flex-1 flex-col items-center justify-center gap-3 text-center">
+        <p className="text-sm text-muted">Impossible de charger l’activité.</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={isFetching}
+          className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isFetching ? 'Chargement...' : 'Réessayer'}
+        </button>
+      </div>
+    )
+  }
   if (events.length === 0) return <p className="flex min-h-72 flex-1 items-center justify-center text-sm text-muted">Aucune activité pour le moment.</p>
 
   return (
-    <ul className="flex max-h-none flex-col gap-5 overflow-visible pr-2 lg:max-h-[50vh] lg:overflow-y-auto">
-      {events.map((event) => (
+    <div className="flex min-h-0 flex-col gap-4">
+      {isError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+          <span>Impossible d’actualiser l’activité.</span>
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={isFetching}
+            className="shrink-0 font-semibold underline disabled:opacity-60"
+          >
+            {isFetching ? 'Chargement...' : 'Réessayer'}
+          </button>
+        </div>
+      )}
+      <ul className="flex max-h-none flex-col gap-5 overflow-visible pr-2 lg:max-h-[50vh] lg:overflow-y-auto">
+        {events.map((event) => (
         <li key={event.id} className="flex items-start gap-3">
           <span
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
@@ -55,31 +88,34 @@ export default function TaskActivity({
                     {event.edited_at && <span className="text-xs text-muted">(modifié)</span>}
                   </div>
                   <div className='flex items-center gap-4'>
-                    {editingId !== event.id && event.user_id === user?.id && (
-                        <button
+                    {editingId !== event.id && confirmDeleteId !== event.id && event.user_id === user?.id && (
+                      <button
                         type="button"
                         onClick={() => {
                             setDraft(event.body)
                             setError('')
+                            setConfirmDeleteId(null)
                             setEditingId(event.id)
                         }}
+                        disabled={isSaving}
                         title="Modifier"
                         aria-label="Modifier le commentaire"
-                        className="text-brand-600 hover:text-brand-700"
+                        className="text-brand-600 hover:text-brand-700 disabled:opacity-50"
                         >
                         <Pencil size={14} aria-hidden="true" />
-                        </button>
+                      </button>
                     )}
-                    {editingId !== event.id && (event.user_id === user?.id || canModerate) && (
-                        <button
+                    {editingId !== event.id && confirmDeleteId !== event.id && (event.user_id === user?.id || canModerate) && (
+                      <button
                             type="button"
-                            onClick={() => onDeleteComment(event.id)}
+                            onClick={() => setConfirmDeleteId(event.id)}
+                            disabled={isDeleting}
                             title="Supprimer"
                             aria-label="Supprimer le commentaire"
-                            className="text-red-600 hover:text-red-700"
+                            className="text-red-600 hover:text-red-700 disabled:opacity-50"
                         >
                         <Trash2 size={14} aria-hidden="true" />
-                        </button>
+                      </button>
                     )}
                   </div>
                 </div>
@@ -91,25 +127,29 @@ export default function TaskActivity({
                       maxLength={2000}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
+                      disabled={isSaving}
                       className="rounded-xl border border-gray-200 bg-card px-4 py-3 text-sm outline-none focus:border-brand-500"
                     />
                     {error && <p className="text-xs text-red-600 sm:text-sm">{error}</p>}
                     <div className="flex justify-end gap-2">
                       <button
+                        type="button"
                         onClick={() => {
                           setError('')
                           setEditingId(null)
                         }}
-                        className="rounded-xl px-3 py-1.5 text-sm font-semibold text-muted hover:bg-surface"
+                        disabled={isSaving}
+                        className="rounded-xl px-3 py-1.5 text-sm font-semibold text-muted hover:bg-surface disabled:opacity-50"
                       >
                         Annuler
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleSave(event.id)}
-                        disabled={!draft.trim()}
+                        disabled={!draft.trim() || isSaving}
                         className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                       >
-                        Enregistrer
+                        {isSaving ? 'Enregistrement...' : 'Enregistrer'}
                       </button>
                     </div>
                   </div>
@@ -119,16 +159,38 @@ export default function TaskActivity({
                   </p>
                 )}
 
+                {confirmDeleteId === event.id && editingId !== event.id && (
+                  <div className="mt-2 flex flex-wrap items-center justify-end gap-2" role="group" aria-label="Confirmation de suppression">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      disabled={isDeleting}
+                      className="rounded-xl px-3 py-1.5 text-sm font-semibold text-muted hover:bg-surface disabled:opacity-50"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteComment(event.id)}
+                      disabled={isDeleting}
+                      className="rounded-xl bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                    >
+                      {isDeleting ? 'Suppression...' : 'Confirmer la suppression'}
+                    </button>
+                  </div>
+                )}
+
               </>
             ) : (
               <p className="text-sm text-ink">{describeEvent(event)}</p>
             )}
             {
-              !editingId && <p className="mt-1 text-xs text-muted">{formatEventTime(event.created_at)}</p>
+              (!editingId && !confirmDeleteId) && <p className="mt-1 text-xs text-muted">{formatEventTime(event.created_at)}</p>
             }
           </div>
         </li>
-      ))}
-    </ul>
+        ))}
+      </ul>
+    </div>
   )
 }

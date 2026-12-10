@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { MessageSquareText, TextAlignStart, X } from 'lucide-react'
 import { columnKeys, columnsApi } from '../api/columns'
@@ -24,6 +24,8 @@ const priorityStyles = {
 export default function TaskDetailModal({ taskId, projectId, onClose }) {
   const { user, isManager } = useAuth()
   const [comment, setComment] = useState('')
+  const [expandedDescriptionTaskId, setExpandedDescriptionTaskId] = useState(null)
+  const dialogRef = useRef(null)
 
   const taskQuery = useQuery({
     queryKey: taskKeys.detail(taskId),
@@ -63,10 +65,56 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) }),
   })
 
-  // Close with the Escape key
+  // Keep keyboard focus in the modal and restore it to the opener when the modal closes.
+  useEffect(() => {
+    const previouslyFocusedElement = document.activeElement
+    dialogRef.current?.focus()
+
+    return () => {
+      if (previouslyFocusedElement instanceof HTMLElement && previouslyFocusedElement.isConnected) {
+        previouslyFocusedElement.focus()
+      }
+    }
+  }, [])
+
   useEffect(() => {
     function handleKey(event) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+
+      const dialog = dialogRef.current
+      if (!dialog) return
+
+      const focusableElements = Array.from(
+        dialog.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0)
+
+      if (focusableElements.length === 0) {
+        event.preventDefault()
+        dialog.focus()
+        return
+      }
+
+      const firstElement = focusableElements[0]
+      const lastElement = focusableElements[focusableElements.length - 1]
+      const activeElement = document.activeElement
+
+      if (!dialog.contains(activeElement)) {
+        event.preventDefault()
+        const targetElement = event.shiftKey ? lastElement : firstElement
+        targetElement.focus()
+      } else if (event.shiftKey && (activeElement === firstElement || activeElement === dialog)) {
+        event.preventDefault()
+        lastElement.focus()
+      } else if (!event.shiftKey && (activeElement === lastElement || activeElement === dialog)) {
+        event.preventDefault()
+        firstElement.focus()
+      }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
@@ -74,6 +122,7 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
 
   const task = taskQuery.data
   const columns = columnsQuery.data ?? []
+  const isDescriptionExpanded = expandedDescriptionTaskId === task?.id
 
   // Managers and assignees can move the task and comment on it
   const isAssignee = task?.assignees?.some((assignee) => assignee.id === user?.id)
@@ -97,8 +146,12 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
+        aria-label={task ? undefined : 'Détails de la tâche'}
+        aria-labelledby={task ? 'task-title' : undefined}
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
         className="grid h-[90vh] max-h-[90vh] w-full max-w-5xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl bg-card shadow-xl lg:h-auto lg:grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[1.3fr_1fr]"
       >
@@ -163,7 +216,7 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
             <div className="col-span-full min-h-0 overflow-y-auto lg:contents">
               {/* Left: details */}
               <section className="flex flex-col gap-5 p-6 lg:min-h-0 lg:overflow-y-auto">
-              <h2 className="text-lg lg:text-2xl font-bold text-ink">{task.title}</h2>
+              <h2 id="task-title" className="text-lg lg:text-2xl font-bold text-ink">{task.title}</h2>
 
               <dl className="grid grid-cols-2 gap-2 lg:gap-4 text-sm">
                 <Detail label="Début" value={formatDate(task.start_date)} />
@@ -224,9 +277,23 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                     <TextAlignStart size={16} />
                     <h3 className="text-sm font-semibold text-ink">Description</h3>
                 </div>
-                <p className="whitespace-pre-line text-sm line-clamp-10 text-muted" title={task.description}>
+                <p
+                  id="task-description"
+                  className={`whitespace-pre-line text-sm text-muted ${isDescriptionExpanded ? '' : 'line-clamp-10'}`}
+                >
                   {task.description || 'Aucune description.'}
                 </p>
+                {task.description && (
+                  <button
+                    type="button"
+                    aria-expanded={isDescriptionExpanded}
+                    aria-controls="task-description"
+                    onClick={() => setExpandedDescriptionTaskId(isDescriptionExpanded ? null : task.id)}
+                    className="mt-2 text-sm font-semibold text-brand-600 hover:text-brand-700"
+                  >
+                    {isDescriptionExpanded ? 'Afficher moins' : 'Afficher plus'}
+                  </button>
+                )}
               </div> 
               </section>
 
@@ -256,7 +323,11 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                 events={eventsQuery.data ?? []}
                 isPending={eventsQuery.isPending}
                 isError={eventsQuery.isError}
+                isFetching={eventsQuery.isFetching}
+                onRetry={() => eventsQuery.refetch()}
                 canModerate={task.project?.manager_id === user?.id}
+                isSaving={updateComment.isPending}
+                isDeleting={deleteComment.isPending}
                 onUpdateComment={(id, body) => updateComment.mutateAsync({ id, body })}
                 onDeleteComment={(id) => deleteComment.mutate(id)}
               />

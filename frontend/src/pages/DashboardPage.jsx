@@ -11,11 +11,12 @@ import dashboardImg from '../assets/dashboard_not_loaded.png'
 
 export default function DashboardPage() {
   const { user, isManager } = useAuth()
+  const greeting = new Date().getHours() >= 15 ? 'Bonsoir' : 'Bonjour'
 
   return (
     <div className="flex min-h-[calc(100vh-3rem)] flex-1 flex-col gap-4 sm:gap-6">
       <div>
-        <h1 className="text-2xl lg:text-3xl font-bold text-ink">Bonjour, {user?.name}</h1>
+        <h1 className="text-2xl lg:text-3xl font-bold text-ink">{greeting}, {user?.name}</h1>
         <p className="mt-1 text-sm lg:text-lg text-muted">
           {isManager ? "Vue d'ensemble de vos projets" : 'Vos tâches et votre progression'}
         </p>

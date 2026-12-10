@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { EllipsisVertical, FolderKanban, LayoutDashboard, ListChecks, LogOut, Moon, Sun, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
-import logo from '../assets/logo.png'
+import wordmark from '../assets/wordmark.png'
 import TasksAccordion from './TasksAccordion'
 import UserAvatar from './UserAvatar'
 
@@ -55,7 +55,7 @@ export default function Sidebar() {
     <>
       <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-surface bg-card px-4 shadow-sm lg:hidden">
         <Link to='/'>
-          <img src={logo} alt="Logo" className="h-8 w-auto object-contain" />
+          <img src={wordmark} alt="Logo" className="h-8 w-auto object-contain" />
         </Link>
         <div ref={mobileMenuRef} className="relative">
           <button
@@ -89,7 +89,7 @@ export default function Sidebar() {
 
       <aside className="hidden w-64 shrink-0 flex-col justify-between rounded-3xl bg-card p-5 shadow-sm lg:flex">
         <div>
-          <img src={logo} alt="Logo" className="mx-auto w-8/10 pb-5" />
+          <img src={wordmark} alt="Logo" className="mx-auto w-8/10 pb-5" />
 
           <nav className="flex flex-col gap-1" aria-label="Navigation principale">
             {visibleItems.map(({ to, label, icon: Icon, end, accordion }) => accordion ? (
