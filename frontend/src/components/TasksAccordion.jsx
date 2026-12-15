@@ -33,9 +33,18 @@ export default function TasksAccordion({ mobile = false }) {
             : 'flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-surface hover:text-ink'
         }
       >
-        <span className={mobile ? 'flex items-center gap-1' : 'flex items-center gap-3'}>
-          <ListChecks size={mobile ? 20 : 18} />
-          {mobile ? <ChevronUp size={12} className={`transition ${open ? 'rotate-180' : ''}`} /> : 'Tâches'}
+        <span className={mobile ? 'flex flex-col items-center gap-1' : 'flex items-center gap-3'}>
+          <ListChecks size={mobile ? 20 : 18} aria-hidden="true" />
+          {mobile ? (
+            <span className="flex items-center justify-center gap-1">
+              <span className="text-[9px] leading-none">Tâches</span>
+              <ChevronUp
+                size={12}
+                aria-hidden="true"
+                className={`transition ${open ? 'rotate-180' : ''}`}
+              />
+            </span>
+          ) : 'Tâches'}
         </span>
         {!mobile && <ChevronDown size={16} className={`transition ${open ? 'rotate-180' : ''}`} />}
       </button>

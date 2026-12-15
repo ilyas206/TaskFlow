@@ -1,6 +1,6 @@
 let toasts = []
 let nextToastId = 0
-let lastToast = { message: '', shownAt: 0 }
+let lastToast = { message: '', type: 'error', shownAt: 0 }
 const listeners = new Set()
 
 function emitChange() {
@@ -23,15 +23,19 @@ export function dismissToast(id) {
   emitChange()
 }
 
-export function showToast(message) {
+export function showToast(message, type = 'error') {
   if (!message) return
 
   const now = Date.now()
-  if (lastToast.message === message && now - lastToast.shownAt < 2000) return
+  if (lastToast.message === message && lastToast.type === type && now - lastToast.shownAt < 2000) return
 
-  lastToast = { message, shownAt: now }
+  lastToast = { message, type, shownAt: now }
   const id = ++nextToastId
-  toasts = [...toasts, { id, message }]
+  toasts = [...toasts, { id, message, type }]
   emitChange()
   window.setTimeout(() => dismissToast(id), 6000)
+}
+
+export function showSuccessToast(message) {
+  showToast(message, 'success')
 }

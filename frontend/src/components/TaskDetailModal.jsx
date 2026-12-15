@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { MessageSquareText, TextAlignStart, X } from 'lucide-react'
+import { MessageSquareText, Play, Square, TextAlignStart, X } from 'lucide-react'
 import { columnKeys, columnsApi } from '../api/columns'
 import { taskKeys, tasksApi } from '../api/tasks'
 import { useAuth } from '../context/AuthContext'
@@ -9,6 +9,7 @@ import { formatDate } from '../lib/format'
 import { priorityLabels } from '../lib/labels'
 import { queryClient } from '../lib/queryClient'
 import { getAvatarColor, initials } from '../lib/taskEvents'
+import { showSuccessToast } from '../lib/toasts'
 import TaskActivity from './TaskActivity'
 import Loader from './Loader'
 import FieldError from './FieldError'
@@ -51,18 +52,25 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
     onSuccess: () => {
       setComment('')
       queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) })
+      showSuccessToast('Commentaire ajouté.')
     },
   })
 
   const updateComment = useMutation({
     mutationFn: ({ id, body }) => tasksApi.updateComment(id, body),
     meta: { fieldErrors: true },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) })
+      showSuccessToast('Commentaire modifié.')
+    },
   })
 
   const deleteComment = useMutation({
     mutationFn: (id) => tasksApi.deleteComment(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: taskKeys.events(taskId) })
+      showSuccessToast('Commentaire supprimé.')
+    },
   })
 
   // Keep keyboard focus in the modal and restore it to the opener when the modal closes.
@@ -219,8 +227,8 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
               <h2 id="task-title" className="text-lg lg:text-2xl font-bold text-ink">{task.title}</h2>
 
               <dl className="grid grid-cols-2 gap-2 lg:gap-4 text-sm">
-                <Detail label="Début" value={formatDate(task.start_date)} />
-                <Detail label="Échéance" value={formatDate(task.due_date)} danger={task.is_overdue} />
+                <Detail label="Début" value={formatDate(task.start_date)} tone="start" icon={<Play size={15} aria-hidden="true" />} />
+                <Detail label="Échéance" value={formatDate(task.due_date)} tone={task.is_overdue ? 'overdue' : 'due'} icon={<Square size={15} aria-hidden="true" />} />
               </dl>
 
               <div>
@@ -310,12 +318,22 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
                     rows={1}
                     maxLength={2000}
                     value={comment}
+                    disabled={addComment.isPending}
                     onChange={(event) => setComment(event.target.value)}
                     onKeyDown={handleCommentKeyDown}
                     placeholder="Écrire un commentaire..."
-                    className="rounded-xl border border-gray-200 bg-card px-4 py-3 text-sm outline-none focus:border-brand-500"
+                    className="rounded-xl border border-gray-200 bg-card px-4 py-3 text-sm outline-none focus:border-brand-500 disabled:opacity-60"
                   />
                   <FieldError error={addComment.error} field="body" />
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={!comment.trim() || addComment.isPending}
+                      className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {addComment.isPending ? 'Envoi en cours...' : 'Envoyer'}
+                    </button>
+                  </div>
                 </form>
               )}
 
@@ -340,14 +358,29 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
   )
 }
 
-function Detail({ label, value, danger = false }) {
+function Detail({ label, value, tone = 'due', icon }) {
+  const isOverdue = tone === 'overdue'
+  const cardColor = tone === 'start'
+    ? 'bg-green-50 text-green-700'
+    : isOverdue
+      ? 'bg-red-50 text-red-700'
+      : 'bg-yellow-50 text-yellow-700'
+  const labelColor = tone === 'start'
+    ? 'text-green-700'
+    : isOverdue
+      ? 'text-red-700'
+      : 'text-yellow-700'
+
   return (
-    <div className={`rounded-2xl p-4 ${danger ? 'bg-red-50 text-red-600' : 'bg-surface text-ink'}`}>
-      <dt className={`text-xs font-medium ${danger ? 'text-red-600' : 'text-muted'}`}>{label}</dt>
+    <div className={`rounded-2xl p-4 ${cardColor}`}>
+      <dt className={`flex items-center gap-1.5 text-xs font-medium ${labelColor}`}>
+        {icon && <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center">{icon}</span>}
+        {label}
+      </dt>
       <div className='flex items-end flex-wrap gap-1 font-semibold'>
         <dd className="mt-1 ">{value || '—'}</dd>
         {
-          danger && <dd className=''> · En retard</dd>
+          isOverdue && <dd className=''> · En retard</dd>
         }
         </div>
     </div>

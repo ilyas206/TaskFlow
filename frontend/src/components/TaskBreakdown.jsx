@@ -4,7 +4,7 @@ import ProgressBar from './ProgressBar'
 // Counts tasks as not started, in progress, and done, with each share of the total
 export default function TaskBreakdown({ tasks }) {
   const rows = [
-    { key: 'not_started', label: 'Non commencées', count: tasks.not_started, className: 'bg-muted' },
+    { key: 'not_started', label: 'Non commencées', count: tasks.not_started, className: 'bg-gray-300' },
     { key: 'in_progress', label: 'En cours', count: tasks.in_progress, className: 'bg-brand-500' },
     { key: 'done', label: 'Terminées', count: tasks.done, className: 'bg-green-500' },
   ]
@@ -19,7 +19,7 @@ export default function TaskBreakdown({ tasks }) {
             <div className="py-2 flex justify-between gap-2 text-xs sm:text-sm">
               <span className="font-medium text-ink">{label}</span>
               <span className="shrink-0 text-ink">
-                {count} · {percent}%
+                {count} · {percent}%  
               </span>
             </div>
             <ProgressBar value={percent} className={className} />

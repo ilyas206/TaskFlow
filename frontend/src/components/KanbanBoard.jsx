@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { Plus } from 'lucide-react'
 import KanbanColumn from './KanbanColumn'
 import FieldError from './FieldError'
@@ -21,8 +21,11 @@ export default function KanbanBoard({
   isAddingColumn,
   addColumnError,
 }) {
-  // The card moves only after the pointer travels 6px, so a normal click still opens things
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  // Pointer dragging activates after 6px; the keyboard sensor supports dragging from task handles.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor)
+  )
 
   // Managers can move any task. Employees can move tasks they are assigned to.
   const canMoveTask = (task) =>

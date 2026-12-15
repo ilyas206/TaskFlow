@@ -16,7 +16,7 @@
   --color-surface: #f4f5fb;
   --color-card: #ffffff;
   --color-ink: #1c1d2b;
-  --color-muted: #8a8ca3;
+  --color-muted: #66687f;
 }
 
 :root {
@@ -59,6 +59,14 @@
   background-color: #b91c1c;
 }
 
+.dark .bg-green-700 {
+  background-color: #15803d;
+}
+
+.dark .border-green-700 {
+  border-color: #166534;
+}
+
 .dark .text-red-50 {
   color: #fff1f2;
 }
@@ -66,6 +74,11 @@
 body {
   background-color: var(--color-surface);
   color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 3px;
 }
 
 /* From Uiverse.io by adamgiebl */ 

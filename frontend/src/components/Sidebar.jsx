@@ -8,7 +8,7 @@ import TasksAccordion from './TasksAccordion'
 import UserAvatar from './UserAvatar'
 
 const navItems = [
-  { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
+  { to: '/', label: 'Tableau de bord', mobileLabel: 'Accueil', icon: LayoutDashboard, end: true },
   { to: '/projets', label: 'Projets', icon: FolderKanban },
   { to: '/taches', label: 'Tâches', icon: ListChecks, accordion: true },
   { to: '/utilisateurs', label: 'Utilisateurs', icon: Users, managerOnly: true },
@@ -128,7 +128,7 @@ export default function Sidebar() {
         aria-label="Navigation principale"
         className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-surface bg-card px-2 pb-3 pt-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden"
       >
-        {visibleItems.map(({ to, label, icon: Icon, end, accordion }) => accordion ? (
+        {visibleItems.map(({ to, label, mobileLabel, icon: Icon, end, accordion }) => accordion ? (
           <div key={to} className="flex min-w-0 flex-1 justify-center">
             <TasksAccordion mobile />
           </div>
@@ -146,6 +146,7 @@ export default function Sidebar() {
             }
           >
             <Icon size={20} aria-hidden="true" />
+            <span className="text-[9px] leading-none">{mobileLabel ?? label}</span>
           </NavLink>
         ))}
       </nav>

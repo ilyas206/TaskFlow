@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, Eye, Search, SquareKanban } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { taskKeys, tasksApi } from '../api/tasks'
-import TaskDetailModal from '../components/TaskDetailModal'
 import Loader from '../components/Loader'
-import { formatDate } from '../lib/format'
 import { priorityLabels } from '../lib/labels'
 import { useAuth } from '../context/AuthContext'
+import TaskEntity from '../components/TaskEntity'
 
 const INPUT = 'rounded-xl border border-gray-200 bg-card px-3 py-2.5 text-sm outline-none focus:border-brand-500'
 
@@ -16,7 +15,6 @@ export default function TasksPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('')
-  const [openTask, setOpenTask] = useState(null)
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const selectedStatus = searchParams.get('filter') ?? ''
 
@@ -78,15 +76,6 @@ export default function TasksPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <header>
         <h1 className="text-2xl font-bold text-ink lg:text-3xl">Tâches</h1>
-        {/* 
-          subtitle should be more meaningful
-          Manager : 
-          1 - Toutes les tâches de vos projets
-          2 - Tâches en retard
-          Employee : 
-          1 - Tâches en cours
-          2 - Tâches en retard
-        */}
         <p className="mt-1 text-sm text-muted lg:text-lg">
           {isManager ? 'Toutes les tâches de vos projets' : 'Les tâches qui vous sont assignées'}
         </p>
@@ -160,64 +149,44 @@ export default function TasksPage() {
           </p>
 
           {visibleTasks.length === 0 ? (
-            <p className="rounded-3xl bg-card p-8 text-center text-sm text-muted shadow-sm">
-              {tasks.length === 0 ? 'Aucune tâche à afficher.' : 'Aucune tâche ne correspond à ces critères.'}
-            </p>
+            <section className="rounded-3xl bg-card p-8 text-center shadow-sm">
+              <h2 className="text-base font-semibold text-ink">
+                {tasks.length === 0 ? 'Aucune tâche à afficher pour le moment.' : 'Aucune tâche ne correspond à ces critères.'}
+              </h2>
+              <p className="mt-2 text-sm text-muted">
+                {tasks.length === 0
+                  ? isManager
+                    ? 'Ouvrez un projet pour créer ses premières tâches.'
+                    : 'Consultez vos projets ou demandez à votre responsable de vous assigner une tâche.'
+                  : 'Essayez d’effacer ou de modifier vos filtres.'}
+              </p>
+              {tasks.length === 0 ? (
+                <Link
+                  to="/projets"
+                  className="mt-4 inline-flex rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-100"
+                >
+                  Voir les projets
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('')
+                    setPriorityFilter('')
+                    setStatusFilter('')
+                  }}
+                  className="mt-4 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-100"
+                >
+                  Effacer les filtres
+                </button>
+              )}
+            </section>
           ) : (
             <ul className="grid gap-3 lg:grid-cols-2">
-              {visibleTasks.map((task) => (
-                <li key={task.id} className="flex min-w-0 items-start justify-between gap-3 rounded-2xl bg-card p-4 shadow-sm">
-                  <div className="min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => setOpenTask({ id: task.id, projectId: task.project_id })}
-                      className="block max-w-full truncate text-left font-semibold text-ink hover:text-brand-600"
-                    >
-                      {task.title}
-                    </button>
-                    <Link
-                      to={`/projets/${task.project_id}`}
-                      className="mt-1 inline-block max-w-full truncate text-xs text-muted hover:text-brand-600"
-                    >
-                      {task.project?.name ?? 'Projet'}
-                    </Link>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {task.board_column?.name && (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-xs text-brand-700">
-                          <SquareKanban size={13} aria-hidden="true" />
-                          {task.board_column.name}
-                        </span>
-                      )}
-                      {task.due_date && (
-                        <span className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs ${task.is_overdue ? 'bg-red-50 text-red-700' : 'bg-surface text-muted'}`}>
-                          <CalendarDays size={13} aria-hidden="true" />
-                          {formatDate(task.due_date)}
-                          {task.is_overdue && ' · En retard'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setOpenTask({ id: task.id, projectId: task.project_id })}
-                    aria-label={`Ouvrir les détails de ${task.title}`}
-                    className="shrink-0 rounded-lg p-2 text-muted hover:bg-brand-50 hover:text-brand-600"
-                  >
-                    <Eye size={17} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
+              {visibleTasks.map(task => <TaskEntity key={task.id} task={task}/>)}
             </ul>
           )}
         </>
-      )}
-
-      {openTask && (
-        <TaskDetailModal
-          taskId={openTask.id}
-          projectId={openTask.projectId}
-          onClose={() => setOpenTask(null)}
-        />
       )}
     </div>
   )

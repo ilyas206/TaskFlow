@@ -13,6 +13,7 @@ import ProjectTaskList from '../components/ProjectTaskList'
 import FieldError from '../components/FieldError'
 import { useAuth } from '../context/AuthContext'
 import { formatDate } from '../lib/format'
+import { showSuccessToast } from '../lib/toasts'
 import Loader from '../components/Loader'
 
 export default function ProjectDetailPage() {
@@ -62,17 +63,21 @@ export default function ProjectDetailPage() {
   })
 
   const addMemberMutation = useMutation({
-    mutationFn: (userId) => projectsApi.addMember(id, userId),
+    mutationFn: ({ userId }) => projectsApi.addMember(id, userId),
     meta: { fieldErrors: true },
-    onSuccess: () => {
+    onSuccess: (_data, { name }) => {
       invalidateProjectData()
       setSelectedUserId('')
+      showSuccessToast(`${name} ajouté au projet.`)
     },
   })
 
   const removeMemberMutation = useMutation({
-    mutationFn: (userId) => projectsApi.removeMember(id, userId),
-    onSuccess: () => invalidateProjectData(),
+    mutationFn: ({ userId }) => projectsApi.removeMember(id, userId),
+    onSuccess: (_data, { name }) => {
+      invalidateProjectData()
+      showSuccessToast(`${name} retiré du projet.`)
+    },
   })
 
   function cancelEdit() {
@@ -152,21 +157,21 @@ export default function ProjectDetailPage() {
             )}
           </div>
           <div className='mt-3 flex items-center text-center gap-1'>
-            <span className="flex items-center justify-center gap-2 w-1/2 bg-brand-500 text-brand-50 text-sm lg:text-base font-semibold p-2 rounded-md">
-              <Play size={15} aria-hidden="true" />
+            <span title="Date de début du projet" className="flex items-center justify-center gap-2 w-1/2 bg-green-50 text-green-700 text-sm lg:text-base font-semibold p-2 rounded-md">
+              <Play size={17} aria-hidden="true" />
               Début 
               <span>{formatDate(project.start_date)}</span>
             </span>
             
-            <span className="flex items-center justify-center gap-2 w-1/2 bg-brand-700 text-brand-50 text-sm lg:text-base font-semibold p-2 rounded-md">
-              <Square size={15} aria-hidden="true"/>
+            <span title="Date de fin prévue du projet" className="flex items-center justify-center gap-2 w-1/2 bg-yellow-50 text-yellow-700 text-sm lg:text-base font-semibold p-2 rounded-md">
+              <Square size={17} aria-hidden="true"/>
               Fin
               <span>{formatDate(project.end_date)}</span>
             </span>  
           </div>
           {
             !isManager && 
-            <span className="flex items-center justify-center gap-2 mt-1 bg-brand-400 text-brand-50 text-sm lg:text-base font-semibold p-2 rounded-md">
+            <span title="Manager du projet" className="flex items-center justify-center gap-2 mt-1 bg-brand-50 text-brand-600 text-sm lg:text-base font-semibold p-2 rounded-md">
               <UserStar size={15} aria-hidden="true" />
               Manager 
               <span>{project.manager?.name}</span>
@@ -228,7 +233,9 @@ export default function ProjectDetailPage() {
           </div>
 
           {project.members.length === 0 ? (
-            <p className="mt-4 text-sm text-muted">Aucun membre pour le moment.</p>
+            <p className="mt-4 rounded-xl bg-surface p-4 text-sm text-muted">
+              Aucun membre pour le moment. Ajoutez un employé ci-dessous pour pouvoir lui assigner des tâches.
+            </p>
           ) : (
             <ul className="mt-4 flex flex-col gap-3">
               {project.members.map((member) => (
@@ -240,11 +247,19 @@ export default function ProjectDetailPage() {
                   {isManager && (
                     <button
                       title='Retirer du projet'
-                      onClick={() => removeMemberMutation.mutate(member.id)}
-                      className="flex items-center gap-2 rounded-lg p-2 text-sm text-muted hover:bg-red-50 hover:text-red-600"
+                      onClick={() => removeMemberMutation.mutate({ userId: member.id, name: member.name })}
+                      disabled={removeMemberMutation.isPending}
+                      aria-label={removeMemberMutation.isPending && removeMemberMutation.variables?.userId === member.id
+                        ? `Retrait de ${member.name} en cours`
+                        : `Retirer ${member.name} du projet`}
+                      className="flex items-center gap-2 rounded-lg p-2 text-sm text-muted hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <UserMinus size={16} />
-                      <span className='hidden lg:block'>Retirer du projet</span>
+                      <span className='hidden lg:block'>
+                        {removeMemberMutation.isPending && removeMemberMutation.variables?.userId === member.id
+                          ? 'Retrait...'
+                          : 'Retirer du projet'}
+                      </span>
                     </button>
                   )}
                 </li>
@@ -254,28 +269,55 @@ export default function ProjectDetailPage() {
 
           {isManager && (
             <div className="mt-6 flex flex-col gap-3  pt-6">
-              <select
-                aria-label="Choisir un employé"
-                value={selectedUserId}
-                onChange={(event) => setSelectedUserId(event.target.value)}
-                className="rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500"
-              >
-                <option value="">Choisir un employé</option>
-                {candidates.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name}
-                  </option>
-                ))}
-              </select>
-              <FieldError error={addMemberMutation.error} field="user_id" />
+              {usersQuery.isPending ? (
+                <p className="text-sm text-muted">Chargement des employés...</p>
+              ) : usersQuery.isError ? (
+                <div role="alert" className="flex flex-col gap-2 text-sm text-red-600">
+                  <p>Impossible de charger la liste des employés.</p>
+                  <button
+                    type="button"
+                    onClick={() => usersQuery.refetch()}
+                    className="w-fit font-semibold underline"
+                  >
+                    Réessayer
+                  </button>
+                </div>
+              ) : candidates.length === 0 ? (
+                <p className="text-sm text-muted">
+                  Aucun employé disponible à ajouter.{' '}
+                  <Link to="/utilisateurs" className="font-semibold text-brand-600 hover:text-brand-700">
+                    Gérer les utilisateurs
+                  </Link>
+                </p>
+              ) : (
+                <>
+                  <select
+                    aria-label="Choisir un employé"
+                    value={selectedUserId}
+                    onChange={(event) => setSelectedUserId(event.target.value)}
+                    className="rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+                  >
+                    <option value="">Choisir un employé</option>
+                    {candidates.map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.name}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError error={addMemberMutation.error} field="user_id" />
 
-              <button
-                onClick={() => addMemberMutation.mutate(Number(selectedUserId))}
-                disabled={!selectedUserId || addMemberMutation.isPending}
-                className="rounded-xl bg-brand-500 px-4 py-2.5 text-xs lg:text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
-              >
-                {addMemberMutation.isPending ? 'Ajout en cours...' : 'Ajouter au projet'}
-              </button>
+                  <button
+                    onClick={() => {
+                      const candidate = candidates.find((user) => user.id === Number(selectedUserId))
+                      if (candidate) addMemberMutation.mutate({ userId: candidate.id, name: candidate.name })
+                    }}
+                    disabled={!selectedUserId || addMemberMutation.isPending}
+                    className="rounded-xl bg-brand-500 px-4 py-2.5 text-xs lg:text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+                  >
+                    {addMemberMutation.isPending ? 'Ajout en cours...' : 'Ajouter au projet'}
+                  </button>
+                </>
+              )}
 
             </div>
           )}

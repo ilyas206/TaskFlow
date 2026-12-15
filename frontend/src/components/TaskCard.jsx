@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
-import { CalendarDays, Pencil, Trash2 } from 'lucide-react'
+import { CalendarDays, GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { formatDate } from '../lib/format'
 import { priorityLabels } from '../lib/labels'
 import { getAvatarColor, initials } from '../lib/taskEvents'
@@ -12,7 +12,7 @@ const priorityStyles = {
 
 // One card on the board. The card is draggable only when the user is allowed to move it.
 export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, onDelete }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({
     id: `task-${task.id}`,
     data: { task },
     disabled: !draggable,
@@ -23,54 +23,70 @@ export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, o
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined
 
-  function handleKeyDown(event) {
-    if (event.target !== event.currentTarget) return
-    if (event.key !== 'Enter' && event.key !== ' ') return
-
-    event.preventDefault()
-    onOpen(task)
-  }
-
   return (
     <article
       ref={setNodeRef}
       style={style}
-      {...listeners}
-      {...attributes}
-      tabIndex={0}
-      aria-label={`Ouvrir les détails de ${task.title}`}
       onClick={() => onOpen(task)}
-      onKeyDown={handleKeyDown}
       className={`flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm ${
-        draggable ? 'cursor-grab active:cursor-grabbing' : ''
-      } ${isDragging ? 'opacity-50' : ''}`}
+        isDragging ? 'opacity-50' : ''
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="font-medium text-ink">{task.title}</p>
-        {canManage && (
-          <div className="flex shrink-0 gap-1">
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onOpen(task)
+          }}
+          className="min-w-0 text-left font-medium text-ink hover:text-brand-600"
+        >
+          {task.title}
+        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {draggable && (
             <button
-              onClick={(event) => {
-                event.stopPropagation()
-                onEdit(task)
-              }}
-              title="Modifier"
-              className="rounded-lg p-1.5 text-muted hover:bg-surface hover:text-ink"
+              type="button"
+              ref={setActivatorNodeRef}
+              {...attributes}
+              {...listeners}
+              onClick={(event) => event.stopPropagation()}
+              aria-label={`Déplacer la tâche ${task.title}`}
+              title="Déplacer la tâche"
+              className="cursor-grab touch-none rounded-lg p-1.5 text-muted hover:bg-surface hover:text-ink active:cursor-grabbing"
             >
-              <Pencil size={14} />
+              <GripVertical size={16} aria-hidden="true" />
             </button>
-            <button
-              onClick={(event) => {
-                event.stopPropagation()
-                onDelete(task)
-              }}
-              title="Supprimer"
-              className="rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-red-600"
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        )}
+          )}
+          {canManage && (
+            <>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onEdit(task)
+                }}
+                title="Modifier"
+                aria-label={`Modifier la tâche ${task.title}`}
+                className="rounded-lg p-1.5 text-muted hover:bg-surface hover:text-ink"
+              >
+                <Pencil size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onDelete(task)
+                }}
+                title="Supprimer"
+                aria-label={`Supprimer la tâche ${task.title}`}
+                className="rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 size={14} />
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

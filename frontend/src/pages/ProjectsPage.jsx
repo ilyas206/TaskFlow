@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
+import { Play, Plus, Search, Square, UserStar } from 'lucide-react'
 import { invalidateProjectData, projectKeys, projectsApi } from '../api/projects'
 import ProjectForm from '../components/ProjectForm'
 import StatusBadge from '../components/StatusBadge'
@@ -114,8 +114,25 @@ export default function ProjectsPage() {
         </div>
       )}
 
-      {projects?.length === 0 && !hasFilters && (
-        <p className="text-muted text-center">Aucun projet pour le moment.</p>
+      {projects?.length === 0 && !hasFilters && !showForm && (
+        <section className="rounded-3xl bg-card p-8 text-center shadow-sm">
+          <h2 className="text-lg font-semibold text-ink">Aucun projet pour le moment</h2>
+          <p className="mt-2 text-sm text-muted">
+            {isManager
+              ? 'Créez votre premier projet pour commencer à organiser le travail de votre équipe.'
+              : 'Demandez à votre responsable de vous ajouter à un projet pour accéder à ses tâches.'}
+          </p>
+          {isManager && (
+            <button
+              type="button"
+              onClick={() => setShowForm(true)}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-600"
+            >
+              <Plus size={16} aria-hidden="true" />
+              Créer mon premier projet
+            </button>
+          )}
+        </section>
       )}
 
       {(projects?.length > 0 || hasFilters) && (
@@ -177,28 +194,38 @@ function ProjectCard({ project }) {
   return (
     <Link
       to={`/projets/${project.id}`}
-      className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm transition hover:shadow-md sm:gap-4 sm:rounded-3xl sm:p-6"
+      className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm transition hover:shadow-md sm:gap-2 sm:rounded-3xl sm:p-6"
     >
       <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink sm:text-lg" title={project.name}>{project.name}</h2>
         <StatusBadge status={project.status} />
       </div>
 
-      <p className="line-clamp-2 text-xs lg:text-sm text-muted" title={project.description}>
-        {project.description || 'Aucune description.'}
-      </p>
+      <div className="mt-auto flex flex-col gap-3 sm:gap-2 text-xs sm:flex-row sm:text-sm">
 
-      <div className="mt-auto flex gap-1 text-center text-xs text-muted sm:text-sm">
-        <span className="min-w-0 w-1/2 truncate rounded-md bg-brand-500 p-1.5 font-semibold text-brand-50 sm:p-2">
-          {formatDate(project.start_date)}
+        <span title="Date de début du projet" className="flex items-center justify-center gap-2 min-w-0 w-full truncate rounded-lg bg-green-50 p-1.5 font-semibold text-green-700 sm:w-1/2">
+          <Play size={13} aria-hidden="true" />
+          <span className="truncate font-semibold">
+              {formatDate(project.start_date)}
+          </span>
         </span>
 
-        <span className="min-w-0 w-1/2 truncate rounded-md bg-brand-700 p-1.5 font-semibold text-brand-50 sm:p-2">
-          {formatDate(project.end_date)}
+        <span title="Date de fin prévue du projet" className="flex items-center justify-center gap-2 min-w-0 w-full truncate rounded-lg bg-yellow-50 p-1.5 font-semibold text-yellow-700 sm:w-1/2">
+          <Square size={13} aria-hidden="true" />
+          <span className="truncate font-semibold">
+              {formatDate(project.end_date)}
+          </span>
         </span>
+        
       </div>
       {
-        !isManager && <span className="truncate rounded-md bg-brand-50 p-2 text-center text-xs font-semibold text-brand-600 sm:text-sm">Manager : {project.manager?.name}</span>
+        !isManager && 
+          <span title="Manager du projet" className="flex items-center justify-center gap-2 rounded-lg bg-brand-50 p-1.5 text-xs font-semibold text-brand-600 sm:text-sm">
+            <UserStar size={13} aria-hidden="true" />
+            <span className="truncate font-semibold">
+              {project.manager?.name}
+            </span>
+          </span>
       }
     </Link>
   )

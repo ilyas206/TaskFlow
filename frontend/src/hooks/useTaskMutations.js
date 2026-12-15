@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { columnKeys } from '../api/columns'
 import { invalidateTaskData, taskKeys, tasksApi } from '../api/tasks'
+import { showSuccessToast } from '../lib/toasts'
 
 export function useTaskMutations(projectId) {
   const queryClient = useQueryClient()
@@ -39,6 +40,7 @@ export function useTaskMutations(projectId) {
 
       return { previous }
     },
+    onSuccess: () => showSuccessToast('Tâche déplacée.'),
     onError: (_error, _variables, context) => {
       // 4 - If failed, restore the saved task list.
       context?.previous?.forEach(([key, data]) => {
