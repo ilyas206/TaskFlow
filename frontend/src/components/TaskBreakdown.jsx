@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import ProgressBar from './ProgressBar'
 
 // Counts tasks as not started, in progress, and done, with each share of the total
@@ -13,16 +14,28 @@ export default function TaskBreakdown({ tasks }) {
       {rows.map(({ key, label, count, className }) => {
         const percent = tasks.total === 0 ? 0 : Math.round((count / tasks.total) * 100)
 
-        return (
-          <div key={key}>
-            <div className="mb-2 flex justify-between gap-2 text-xs sm:text-sm">
+        const content = (
+          <>
+            <div className="py-2 flex justify-between gap-2 text-xs sm:text-sm">
               <span className="font-medium text-ink">{label}</span>
               <span className="shrink-0 text-ink">
                 {count} · {percent}%
               </span>
             </div>
             <ProgressBar value={percent} className={className} />
-          </div>
+          </>
+        )
+
+        return key === 'in_progress' ? (
+          <Link
+            key={key}
+            to="/taches?filter=in_progress"
+            className="block rounded-lg transition hover:bg-brand-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          >
+            {content}
+          </Link>
+        ) : (
+          <div key={key}>{content}</div>
         )
       })}
     </div>

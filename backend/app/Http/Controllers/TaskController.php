@@ -11,6 +11,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 class TaskController extends Controller
 {
@@ -23,10 +25,59 @@ class TaskController extends Controller
             "Vous n'avez pas accès à ce projet."
         );
 
-        $tasks = $project->tasks()
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'assignee' => [
+                'nullable',
+                'integer',
+                Rule::exists('project_user', 'user_id')->where('project_id', $project->id),
+            ],
+            'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
+            'board_column_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('board_columns', 'id')->where('project_id', $project->id),
+            ],
+            'due_date' => ['nullable', Rule::in(['overdue', 'upcoming', 'none'])],
+            'status' => ['nullable', Rule::in(['in_progress', 'overdue'])],
+        ]);
+
+        $tasksQuery = $project->tasks()
             ->with(['assignees:id,name,email', 'boardColumn:id,name,position,is_done'])
-            ->orderBy('due_date')
-            ->get();
+            ->orderBy('due_date');
+
+        if (!empty($filters['assignee'])) {
+            $tasksQuery->whereHas(
+                'assignees',
+                fn ($assigneeQuery) => $assigneeQuery->whereKey($filters['assignee'])
+            );
+        }
+
+        if (!empty($filters['board_column_id'])) {
+            $tasksQuery->where('board_column_id', $filters['board_column_id']);
+        }
+
+        $this->applyTaskFilters($tasksQuery, $filters, $project);
+
+        if (!empty($filters['due_date'])) {
+            $today = now()->toDateString();
+
+            if ($filters['due_date'] === 'overdue') {
+                $tasksQuery
+                    ->whereNotNull('due_date')
+                    ->whereDate('due_date', '<', $today)
+                    ->whereHas('boardColumn', fn ($columnQuery) => $columnQuery->where('is_done', false));
+            } elseif ($filters['due_date'] === 'upcoming') {
+                $tasksQuery
+                    ->whereNotNull('due_date')
+                    ->whereDate('due_date', '>=', $today)
+                    ->whereHas('boardColumn', fn ($columnQuery) => $columnQuery->where('is_done', false));
+            } else {
+                $tasksQuery->whereNull('due_date');
+            }
+        }
+
+        $tasks = $tasksQuery->get();
 
         return response()->json($tasks);
     }
@@ -34,14 +85,48 @@ class TaskController extends Controller
     // Tasks where the logged-in user is one of the assignees
     public function myTasks(Request $request): JsonResponse
     {
-        $tasks = Task::with([
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
+            'status' => ['nullable', Rule::in(['in_progress', 'overdue'])],
+        ]);
+
+        $tasksQuery = Task::with([
                 'project:id,name',
                 'boardColumn:id,name,position,is_done',
                 'assignees:id,name,email',
             ])
-            ->whereHas('assignees', fn ($q) => $q->whereKey($request->user()->id))
-            ->orderBy('due_date')
-            ->get();
+            ->whereHas('assignees', fn ($q) => $q->whereKey($request->user()->id));
+
+        $this->applyTaskFilters($tasksQuery, $filters);
+        $tasks = $tasksQuery->orderBy('due_date')->get();
+
+        return response()->json($tasks);
+    }
+
+    // Tasks belonging to every project managed by the logged-in manager.
+    public function managedTasks(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->isManager(), 403, 'Cette action est réservée aux responsables de projet.');
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
+            'status' => ['nullable', Rule::in(['in_progress', 'overdue'])],
+        ]);
+
+        $tasksQuery = Task::with([
+                'project:id,name',
+                'boardColumn:id,name,position,is_done',
+                'assignees:id,name,email',
+            ])
+            ->whereHas('project', fn ($projectQuery) => $projectQuery->where(
+                'manager_id',
+                $request->user()->id
+            ));
+
+        $this->applyTaskFilters($tasksQuery, $filters);
+        $tasks = $tasksQuery->orderBy('due_date')->get();
 
         return response()->json($tasks);
     }
@@ -253,6 +338,49 @@ class TaskController extends Controller
         $task->delete();
 
         return response()->json(['message' => 'La tâche a été supprimée.']);
+    }
+
+    private function applyTaskFilters(Builder|Relation $tasksQuery, array $filters, ?Project $project = null): void
+    {
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
+            $searchMatchesProjectName = $project !== null
+                && str_contains(mb_strtolower($project->name), mb_strtolower($search));
+
+            if (! $searchMatchesProjectName) {
+                $tasksQuery->where(function ($searchQuery) use ($search, $project) {
+                    $searchQuery
+                        ->whereRaw('LOWER(title) LIKE ?', ['%' . mb_strtolower($search) . '%'])
+                        ->orWhereRaw('LOWER(description) LIKE ?', ['%' . mb_strtolower($search) . '%']);
+
+                    if ($project === null) {
+                        $searchQuery->orWhereHas(
+                            'project',
+                            fn ($projectQuery) => $projectQuery
+                                ->whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($search) . '%'])
+                        );
+                    }
+                });
+            }
+        }
+
+        if (! empty($filters['priority'])) {
+            $tasksQuery->where('priority', $filters['priority']);
+        }
+
+        if (($filters['status'] ?? '') === 'overdue') {
+            $tasksQuery
+                ->whereNotNull('due_date')
+                ->whereDate('due_date', '<', now()->toDateString())
+                ->whereHas('boardColumn', fn ($columnQuery) => $columnQuery->where('is_done', false));
+        } elseif (($filters['status'] ?? '') === 'in_progress') {
+            $tasksQuery
+                ->whereHas('boardColumn', function ($columnQuery) {
+                    $columnQuery
+                        ->where('is_done', false)
+                        ->where('position', '!=', 1);
+                });
+        }
     }
 
     // Validation shared by create and update.

@@ -24,6 +24,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // "my-tasks" must come before "tasks/{task}"
     Route::get('/tasks/my-tasks', [TaskController::class, 'myTasks']);
+    Route::get('/tasks/managed', [TaskController::class, 'managedTasks']);
     Route::get('/tasks/{task}', [TaskController::class, 'show']);
     Route::get('/tasks/{task}/events', [TaskController::class, 'events']);
     Route::post('/tasks/{task}/comments', [TaskController::class, 'comment']);

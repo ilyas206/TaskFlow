@@ -17,4 +17,5 @@ class ApiErrorMessagesTest extends TestCase
             ->assertJsonPath('errors.email.0', 'Le champ adresse e-mail est obligatoire.')
             ->assertJsonPath('errors.password.0', 'Le champ mot de passe est obligatoire.');
     }
+
 }

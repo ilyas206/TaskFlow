@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { columnKeys, columnsApi } from '../api/columns'
 import { taskKeys, tasksApi } from '../api/tasks'
 import { useAuth } from '../context/AuthContext'
@@ -27,8 +27,20 @@ export default function ProjectBoard({ project }) {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [columnToRename, setColumnToRename] = useState(null)
   const [columnName, setColumnName] = useState('')
+  const [search, setSearch] = useState('')
   const [filterAssignee, setFilterAssignee] = useState('')
   const [filterPriority, setFilterPriority] = useState('')
+  const [filterColumn, setFilterColumn] = useState('')
+  const [filterDueDate, setFilterDueDate] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(search.trim())
+    }, 300)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [search])
 
   const taskMutations = useTaskMutations(project.id)
   const columnMutations = useColumnMutations(project.id)
@@ -39,20 +51,25 @@ export default function ProjectBoard({ project }) {
   })
 
   const tasksQuery = useQuery({
-    queryKey: taskKeys.project(project.id),
-    queryFn: () => tasksApi.listByProject(project.id),
+    queryKey: taskKeys.filteredProject(project.id, {
+      search: debouncedSearch,
+      assignee: filterAssignee,
+      priority: filterPriority,
+      board_column_id: filterColumn,
+      due_date: filterDueDate,
+    }),
+    queryFn: () => tasksApi.listByProject(project.id, {
+      search: debouncedSearch || undefined,
+      assignee: filterAssignee || undefined,
+      priority: filterPriority || undefined,
+      board_column_id: filterColumn || undefined,
+      due_date: filterDueDate || undefined,
+    }),
   })
 
   const columns = columnsQuery.data ?? []
-  const allTasks = tasksQuery.data ?? []
-
-  // Filters run in the browser, on the tasks already loaded
-  const tasks = allTasks.filter((task) => {
-    const matchesAssignee =
-      !filterAssignee || task.assignees.some((a) => a.id === Number(filterAssignee))
-    const matchesPriority = !filterPriority || task.priority === filterPriority
-    return matchesAssignee && matchesPriority
-  })
+  const tasks = tasksQuery.data ?? []
+  const hasFilters = Boolean(search || filterAssignee || filterPriority || filterColumn || filterDueDate)
 
   const isSaving = taskMutations.create.isPending || taskMutations.update.isPending
   const saveError = taskMutations.create.error ?? taskMutations.update.error
@@ -147,6 +164,15 @@ export default function ProjectBoard({ project }) {
     requestDelete('column', column)
   }
 
+  function clearFilters() {
+    setSearch('')
+    setDebouncedSearch('')
+    setFilterAssignee('')
+    setFilterPriority('')
+    setFilterColumn('')
+    setFilterDueDate('')
+  }
+
   const loadFailed = columnsQuery.isError || tasksQuery.isError
   const deleteMutation = deleteTarget ? getDeleteMutation(deleteTarget.type) : null
   const deleteItemLabel = deleteTarget?.type === 'task' ? 'tâche' : 'colonne'
@@ -157,40 +183,79 @@ export default function ProjectBoard({ project }) {
   return (
     <section className="rounded-3xl bg-card p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-ink">Tâches ({allTasks.length})</h2>
+        <h2 className="text-lg font-semibold text-ink">
+          Tâches ({tasks.length})
+        </h2>
+        {isManager && !editor && (
+          <button
+            onClick={() => setEditor('new')}
+            className="flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-xs lg:text-sm w-full lg:w-auto font-semibold text-white hover:bg-brand-600"
+          >
+            <Plus size={16} />
+            Nouvelle tâche
+          </button>
+        )}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 w-full">
           {
-            !editor && <div className='grid grid-cols-2 lg:flex lg:w-auto w-full gap-1'>
-              <select value={filterAssignee} onChange={(e) => setFilterAssignee(e.target.value)} className={SELECT}>
-                <option value="">Tous les employés</option>
-                {project.members.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
+            !editor && <div className='w-full'>
+              <label className="relative col-span-2">
+                <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Rechercher une tâche..."
+                  aria-label="Rechercher une tâche"
+                  className="w-full rounded-xl border border-gray-200 py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:border-brand-500"
+                />
+              </label>
 
-              <select value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)} className={SELECT}>
-                <option value="">Toutes les priorités</option>
-                {Object.entries(priorityLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <div className='grid grid-cols-2 lg:flex lg:w-auto w-full gap-1 mt-3'>
+                <select aria-label="Filtrer par employé assigné" value={filterAssignee} onChange={(e) => setFilterAssignee(e.target.value)} className={SELECT}>
+                  <option value="">Tous les employés</option>
+                  {project.members.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}
+                    </option>
+                  ))}
+                </select>
+
+                <select aria-label="Filtrer par priorité" value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)} className={SELECT}>
+                  <option value="">Toutes les priorités</option>
+                  {Object.entries(priorityLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+
+                <select aria-label="Filtrer par colonne" value={filterColumn} onChange={(e) => setFilterColumn(e.target.value)} className={SELECT}>
+                  <option value="">Toutes les colonnes</option>
+                  {columns.map((column) => (
+                    <option key={column.id} value={column.id}>{column.name}</option>
+                  ))}
+                </select>
+
+                <select aria-label="Filtrer par échéance" value={filterDueDate} onChange={(e) => setFilterDueDate(e.target.value)} className={SELECT}>
+                  <option value="">Toutes les échéances</option>
+                  <option value="overdue">En retard</option>
+                  <option value="upcoming">À venir</option>
+                  <option value="none">Sans échéance</option>
+                </select>
+              </div>
+
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="col-span-2 rounded-xl px-3 py-2 mt-2 text-xs font-semibold text-brand-600 hover:bg-brand-50 lg:col-span-1 w-full lg:w-auto"
+                >
+                  Effacer les filtres
+                </button>
+              )}
             </div>
           }
-
-          {isManager && !editor && (
-            <button
-              onClick={() => setEditor('new')}
-              className="flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-xs lg:text-sm w-full lg:w-auto font-semibold text-white hover:bg-brand-600"
-            >
-              <Plus size={16} />
-              Nouvelle tâche
-            </button>
-          )}
         </div>
       </div>
 
@@ -258,6 +323,11 @@ export default function ProjectBoard({ project }) {
             addColumnError={columnMutations.create.error}
           />
         </div>
+      )}
+      {!loadFailed && columns.length > 0 && tasks.length === 0 && hasFilters && (
+        <p className="mt-6 rounded-2xl bg-surface p-6 text-center text-sm text-muted">
+          Aucune tâche ne correspond à ces critères.
+        </p>
       )}
 
       {columnToRename && (

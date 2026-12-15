@@ -5,11 +5,13 @@ import { queryClient } from '../lib/queryClient'
 export const projectKeys = {
   all: ['projects'],
   list: ['projects', 'list'],
+  filteredList: (filters) => ['projects', 'list', filters],
   detail: (id) => ['projects', 'detail', id],
 }
 
 export const projectsApi = {
-  list: () => api.get('/projects').then((res) => res.data),
+  list: (filters = {}) =>
+    api.get('/projects', { params: filters }).then((res) => res.data),
   get: (id) => api.get(`/projects/${id}`).then((res) => res.data),
   create: (data) => api.post('/projects', data).then((res) => res.data),
   update: (id, data) => api.put(`/projects/${id}`, data).then((res) => res.data),

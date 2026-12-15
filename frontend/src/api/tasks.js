@@ -4,15 +4,22 @@ import { queryClient } from '../lib/queryClient'
 export const taskKeys = {
   all: ['tasks'],
   project: (projectId) => ['tasks', 'project', projectId],
+  filteredProject: (projectId, filters) => ['tasks', 'project', projectId, filters],
   mine: ['tasks', 'mine'],
+  filteredMine: (filters) => ['tasks', 'mine', filters],
+  managed: ['tasks', 'managed'],
+  filteredManaged: (filters) => ['tasks', 'managed', filters],
   detail: (id) => ['tasks', 'detail', id],
   events: (id) => ['tasks', 'events', id],
 }
 
 export const tasksApi = {
-  listByProject: (projectId) =>
-    api.get(`/projects/${projectId}/tasks`).then((res) => res.data),
-  listMine: () => api.get('/tasks/my-tasks').then((res) => res.data),
+  listByProject: (projectId, filters = {}) =>
+    api.get(`/projects/${projectId}/tasks`, { params: filters }).then((res) => res.data),
+  listMine: (filters = {}) =>
+    api.get('/tasks/my-tasks', { params: filters }).then((res) => res.data),
+  listManaged: (filters = {}) =>
+    api.get('/tasks/managed', { params: filters }).then((res) => res.data),
   create: (projectId, data) =>
     api.post(`/projects/${projectId}/tasks`, data).then((res) => res.data),
   update: (taskId, data) => api.put(`/tasks/${taskId}`, data).then((res) => res.data),

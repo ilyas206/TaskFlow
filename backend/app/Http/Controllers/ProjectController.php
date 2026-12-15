@@ -16,12 +16,30 @@ class ProjectController extends Controller
         $user = $request->user();
         $query = Project::with('manager:id,name')->orderBy('start_date');
 
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(['planned', 'active', 'completed', 'archived'])],
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+
         if ($user->isManager()) {
             // Managers see the projects they own
             $query->where('manager_id', $user->id);
         } else {
             // Employees see the projects they are members of
             $query->whereHas('members', fn ($q) => $q->where('users.id', $user->id));
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
+            $query->where(function ($searchQuery) use ($search) {
+                $searchQuery
+                    ->whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($search) . '%'])
+                    ->orWhereRaw('LOWER(description) LIKE ?', ['%' . mb_strtolower($search) . '%']);
+            });
         }
 
         return response()->json($query->get());

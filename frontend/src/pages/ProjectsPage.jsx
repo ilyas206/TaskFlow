@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { invalidateProjectData, projectKeys, projectsApi } from '../api/projects'
 import ProjectForm from '../components/ProjectForm'
 import StatusBadge from '../components/StatusBadge'
@@ -12,11 +12,26 @@ import projectsImg from '../assets/projects_not_loaded.png'
 
 export default function ProjectsPage() {
   const { isManager } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [showForm, setShowForm] = useState(false)
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const statusFilter = searchParams.get('filter') ?? ''
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(search.trim())
+    }, 300)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [search])
 
   const { data: projects, isPending, isError, refetch } = useQuery({
-    queryKey: projectKeys.list,
-    queryFn: projectsApi.list,
+    queryKey: projectKeys.filteredList({ search: debouncedSearch, status: statusFilter }),
+    queryFn: () => projectsApi.list({
+      search: debouncedSearch || undefined,
+      status: statusFilter || undefined,
+    }),
   })
 
   const createMutation = useMutation({
@@ -28,9 +43,22 @@ export default function ProjectsPage() {
     },
   })
 
+  const filteredProjects = projects ?? []
+  const hasFilters = Boolean(search.trim() || statusFilter)
+
   function cancelCreate() {
     setShowForm(false)
     createMutation.reset()
+  }
+
+  function setStatusFilter(value) {
+    setSearchParams(value ? { filter: value } : {})
+  }
+
+  function clearFilters() {
+    setSearch('')
+    setDebouncedSearch('')
+    setStatusFilter('')
   }
 
   return (
@@ -86,13 +114,56 @@ export default function ProjectsPage() {
         </div>
       )}
 
-      {projects?.length === 0 && (
+      {projects?.length === 0 && !hasFilters && (
         <p className="text-muted text-center">Aucun projet pour le moment.</p>
       )}
 
-      {projects?.length > 0 && (
+      {(projects?.length > 0 || hasFilters) && (
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <label className="relative min-w-0 flex-1">
+            <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Rechercher un projet..."
+              aria-label="Rechercher un projet"
+              className="w-full rounded-xl border border-gray-200 bg-card py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-500"
+            />
+          </label>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            aria-label="Filtrer les projets par statut"
+            className="rounded-xl border border-gray-200 bg-card px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+          >
+            <option value="">Tous les statuts</option>
+            <option value="planned">Planifiés</option>
+            <option value="active">Actifs</option>
+            <option value="completed">Terminés</option>
+            <option value="archived">Archivés</option>
+          </select>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-brand-600 hover:text-brand-700 sm:self-center"
+            >
+              Effacer les filtres
+            </button>
+          )}
+        </div>
+      )}
+
+      {projects?.length === 0 && hasFilters && (
+        <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted">
+          Aucun projet ne correspond à ces critères.
+        </p>
+      )}
+
+      {filteredProjects.length > 0 && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
-          {projects.map((project) => (
+          {filteredProjects.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}
         </div>

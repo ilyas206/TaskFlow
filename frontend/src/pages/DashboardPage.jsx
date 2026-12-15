@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Clock, FolderKanban, ListChecks } from 'lucide-react'
 import { dashboardApi, dashboardKeys } from '../api/dashboard'
 import ProgressBar from '../components/ProgressBar'
@@ -65,10 +66,10 @@ function ManagerDashboard() {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
-        <StatCard label="Projets" value={projects.total} icon={FolderKanban} />
-        <StatCard label="Projets actifs" value={projects.active} icon={CheckCircle2} />
-        <StatCard label="Tâches" value={tasks.total} icon={ListChecks} />
-        <StatCard label="Tâches en retard" value={tasks.overdue} icon={AlertTriangle} danger />
+        <StatCard label="Projets" value={projects.total} icon={FolderKanban} to="/projets" />
+        <StatCard label="Projets actifs" value={projects.active} icon={CheckCircle2} to="/projets?filter=active" />
+        <StatCard label="Tâches" value={tasks.total} icon={ListChecks} to="/taches" />
+        <StatCard label="Tâches en retard" value={tasks.overdue} icon={AlertTriangle} danger to="/taches?filter=overdue" />
       </div>
 
       <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
@@ -96,7 +97,7 @@ function ManagerDashboard() {
                   <div className="mb-2 flex items-center justify-between gap-2 sm:gap-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-2">
-                        <p className="min-w-0 truncate text-xs font-medium text-ink sm:text-base">{project.name}</p>
+                        <Link to={`/projets/${project.id}`} className="min-w-0 truncate text-xs font-medium text-ink hover:text-brand-600 sm:text-base">{project.name}</Link>
                         <StatusBadge status={project.status} />
                       </div>
                     </div>
@@ -128,10 +129,10 @@ function EmployeeDashboard() {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
-        <StatCard label="Mes projets" value={projects} icon={FolderKanban} />
-        <StatCard label="Mes tâches" value={tasks.total} icon={ListChecks} />
-        <StatCard label="En cours" value={tasks.in_progress} icon={Clock} />
-        <StatCard label="En retard" value={tasks.overdue} icon={AlertTriangle} danger />
+        <StatCard label="Mes projets" value={projects} icon={FolderKanban} to="/projets" />
+        <StatCard label="Mes tâches" value={tasks.total} icon={ListChecks} to="/taches" />
+        <StatCard label="En cours" value={tasks.in_progress} icon={Clock} to="/taches?filter=in_progress" />
+        <StatCard label="En retard" value={tasks.overdue} icon={AlertTriangle} danger to="/taches?filter=overdue" />
       </div>
 
       <section className="rounded-3xl bg-card p-4 shadow-sm sm:p-6">

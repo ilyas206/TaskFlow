@@ -28,12 +28,12 @@ export function useTaskMutations(projectId) {
       await queryClient.cancelQueries({ queryKey: key })
 
       // 1 - Save the current task list.
-      const previous = queryClient.getQueryData(key)
+      const previous = queryClient.getQueriesData({ queryKey: key })
       const columns = queryClient.getQueryData(columnKeys.list(projectId)) ?? []
       const column = columns.find((c) => c.id === boardColumnId)
 
       // 2 - Immediately move the task in the cache.
-      queryClient.setQueryData(key, (old) =>
+      queryClient.setQueriesData({ queryKey: key }, (old) =>
         old?.map((task) => (task.id === id && column ? { ...task, board_column: column } : task))
       )
 
@@ -41,7 +41,9 @@ export function useTaskMutations(projectId) {
     },
     onError: (_error, _variables, context) => {
       // 4 - If failed, restore the saved task list.
-      queryClient.setQueryData(taskKeys.project(projectId), context?.previous)
+      context?.previous?.forEach(([key, data]) => {
+        queryClient.setQueryData(key, data)
+      })
     },
     // 5 - Refetch afterward in both cases.
     onSettled: invalidateTaskData,
