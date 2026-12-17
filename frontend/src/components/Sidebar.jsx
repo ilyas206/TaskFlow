@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext'
 import wordmark from '../assets/wordmark.png'
 import TasksAccordion from './TasksAccordion'
 import UserAvatar from './UserAvatar'
+import QuickSearch from './QuickSearch'
 
 const navItems = [
   { to: '/', label: 'Tableau de bord', mobileLabel: 'Accueil', icon: LayoutDashboard, end: true },
@@ -57,40 +58,43 @@ export default function Sidebar() {
         <Link to='/'>
           <img src={wordmark} alt="Logo" className="h-8 w-auto object-contain" />
         </Link>
-        <div ref={mobileMenuRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-            aria-label="Options du compte"
-            aria-expanded={mobileMenuOpen}
-            className="rounded-xl p-2 text-muted hover:bg-surface hover:text-ink"
-          >
-            <EllipsisVertical size={22} />
-          </button>
-          {mobileMenuOpen && (
-            <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-surface bg-card p-3 shadow-xl">
-              <div className="mb-2 flex items-center gap-3 px-1 py-2">
-                <UserAvatar user={user} />
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{user?.name}</p>
+        <div className="ml-auto flex items-center gap-1">
+          <div id="mobile-quick-search-slot" className="size-10" />
+          <div ref={mobileMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-label="Options du compte"
+              aria-expanded={mobileMenuOpen}
+              className="rounded-xl p-2 text-muted hover:bg-surface hover:text-ink"
+            >
+              <EllipsisVertical size={18} />
+            </button>
+            {mobileMenuOpen && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-surface bg-card p-3 shadow-xl">
+                <div className="mb-2 flex items-center gap-3 px-1 py-2">
+                  <UserAvatar user={user} />
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{user?.name}</p>
+                </div>
+                <ThemeToggle isDarkMode={isDarkMode} onToggle={toggleDarkMode} />
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-red-100 hover:text-red-600"
+                >
+                  <LogOut size={18} />
+                  Déconnexion
+                </button>
               </div>
-              <ThemeToggle isDarkMode={isDarkMode} onToggle={toggleDarkMode} />
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-red-100 hover:text-red-600"
-              >
-                <LogOut size={18} />
-                Déconnexion
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </header>
 
       <aside className="hidden w-64 shrink-0 flex-col justify-between rounded-3xl bg-card p-5 shadow-sm lg:flex">
         <div>
-          <img src={wordmark} alt="Logo" className="mx-auto w-8/10 pb-5" />
-
+          <img src={wordmark} alt="Logo" className="mx-auto w-8/10 pb-10" />
+          <QuickSearch />
           <nav className="flex flex-col gap-1" aria-label="Navigation principale">
             {visibleItems.map(({ to, label, icon: Icon, end, accordion }) => accordion ? (
               <TasksAccordion key={to} />

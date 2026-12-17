@@ -339,7 +339,7 @@ export default function ProjectBoard({ project }) {
 
       {columnToRename && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface/50 p-4 backdrop-blur-sm"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeRenameDialog()
           }}
@@ -417,7 +417,7 @@ export default function ProjectBoard({ project }) {
 
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface/50 p-4 backdrop-blur-sm"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeDeleteDialog()
           }}
@@ -469,7 +469,7 @@ export default function ProjectBoard({ project }) {
                 type="button"
                 onClick={confirmDelete}
                 disabled={deleteMutation.isPending}
-                className="flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex items-center gap-2 rounded-xl bg-red-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Trash2 size={15} />
                 {deleteMutation.isPending ? 'Suppression...' : `Supprimer la ${deleteItemLabel}`}

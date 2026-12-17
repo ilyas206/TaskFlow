@@ -174,7 +174,7 @@ export default function TaskActivity({
                       type="button"
                       onClick={() => onDeleteComment(event.id)}
                       disabled={isDeleting}
-                      className="rounded-xl bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                      className="rounded-xl bg-red-400 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60"
                     >
                       {isDeleting ? 'Suppression...' : 'Confirmer la suppression'}
                     </button>

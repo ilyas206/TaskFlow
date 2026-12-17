@@ -36,7 +36,7 @@ export default function TaskEntity({task}){
                         {task.project.name}
                     </Link>
                 }
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {task.board_column?.name && (
                     <span
                         title="Colonne de la tâche"

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, Pencil, Play, Square, Trash2, User, UserMinus, UserStar, X } from 'lucide-react'
@@ -23,6 +23,10 @@ export default function ProjectDetailPage() {
   const [editing, setEditing] = useState(false)
   const [selectedUserId, setSelectedUserId] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [pendingCompletion, setPendingCompletion] = useState(null)
+  const [completionCheckError, setCompletionCheckError] = useState('')
+  const [isCheckingTasks, setIsCheckingTasks] = useState(false)
+  const projectStatusRef = useRef(null)
 
   // All hooks run before any early return, as React requires
   const projectQuery = useQuery({
@@ -51,6 +55,7 @@ export default function ProjectDetailPage() {
     onSuccess: () => {
       invalidateProjectData()
       setEditing(false)
+      setPendingCompletion(null)
     },
   })
 
@@ -82,6 +87,8 @@ export default function ProjectDetailPage() {
 
   function cancelEdit() {
     setEditing(false)
+    setPendingCompletion(null)
+    setCompletionCheckError('')
     updateMutation.reset()
   }
 
@@ -106,6 +113,51 @@ export default function ProjectDetailPage() {
 
   const project = projectQuery.data
   const stats = statsQuery.data?.tasks
+
+  async function handleProjectSubmit(data) {
+    setCompletionCheckError('')
+
+    if (data.status !== 'completed' || project.status === 'completed') {
+      updateMutation.mutate(data)
+      return
+    }
+
+    setIsCheckingTasks(true)
+    const result = await statsQuery.refetch()
+    setIsCheckingTasks(false)
+
+    const taskStats = result.data?.tasks
+    if (
+      result.isError
+      || !taskStats
+      || !Number.isFinite(taskStats.total)
+      || !Number.isFinite(taskStats.done)
+    ) {
+      setCompletionCheckError('Impossible de vérifier les tâches ouvertes. Réessayez avant de terminer le projet.')
+      return
+    }
+
+    const { total, done } = taskStats
+    const unfinishedCount = Math.max(0, total - done)
+
+    if (unfinishedCount > 0) {
+      setPendingCompletion({ data, unfinishedCount })
+      return
+    }
+
+    updateMutation.mutate(data)
+  }
+
+  function confirmProjectCompletion() {
+    if (!pendingCompletion || updateMutation.isPending) return
+
+    updateMutation.mutate(pendingCompletion.data)
+  }
+
+  function dismissCompletionWarning() {
+    setPendingCompletion(null)
+    projectStatusRef.current?.focus()
+  }
 
   // Employees that are not yet in this project
   const memberIds = project.members.map((member) => member.id)
@@ -187,11 +239,56 @@ export default function ProjectDetailPage() {
           <ProjectForm
             key={project.id}
             project={project}
-            onSubmit={(data) => updateMutation.mutate(data)}
+            onSubmit={handleProjectSubmit}
             onCancel={cancelEdit}
+            onFormChange={() => {
+              setPendingCompletion(null)
+              setCompletionCheckError('')
+            }}
+            statusRef={projectStatusRef}
             isSubmitting={updateMutation.isPending}
+            isCheckingTasks={isCheckingTasks}
             error={updateMutation.error}
           />
+          {completionCheckError && (
+            <p role="alert" className="mt-4 text-sm text-red-700">
+              {completionCheckError}
+            </p>
+          )}
+          {pendingCompletion && (
+            <div className="mt-5 rounded-2xl border border-yellow-300 bg-yellow-50 p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-yellow-700" />
+                <div>
+                  <h3 className="font-semibold text-ink">Des tâches restent à terminer</h3>
+                  <p role="alert" className="mt-1 text-sm text-ink">
+                    {pendingCompletion.unfinishedCount === 1
+                      ? 'Il reste 1 tâche inachevée.'
+                      : `Il reste ${pendingCompletion.unfinishedCount} tâches inachevées.`}{' '}
+                    Le projet peut être terminé sans modifier l’état de ces tâches. Voulez-vous continuer ?
+                  </p>
+                </div>
+              </div>
+              <div role="group" aria-label="Confirmation de fin du projet" className="mt-4 flex flex-wrap justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={dismissCompletionWarning}
+                  disabled={updateMutation.isPending}
+                  className="rounded-xl px-4 py-2 text-sm font-semibold text-muted hover:text-ink disabled:opacity-60"
+                >
+                  Continuer la modification
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmProjectCompletion}
+                  disabled={updateMutation.isPending}
+                  className="rounded-xl bg-yellow-500 px-4 py-2 text-sm font-semibold text-white hover:bg-yellow-600 disabled:opacity-60"
+                >
+                  {updateMutation.isPending ? 'Enregistrement...' : 'Terminer quand même'}
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -328,7 +425,7 @@ export default function ProjectDetailPage() {
 
       {confirmDelete && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface/50 p-4 backdrop-blur-sm"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeDeleteDialog()
           }}
@@ -380,7 +477,7 @@ export default function ProjectDetailPage() {
                 type="button"
                 onClick={() => deleteMutation.mutate()}
                 disabled={deleteMutation.isPending}
-                className="flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex items-center gap-2 rounded-xl bg-red-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Trash2 size={15} />
                 {deleteMutation.isPending ? 'Suppression...' : 'Supprimer le projet'}

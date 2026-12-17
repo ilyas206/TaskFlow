@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { FolderKanban, LoaderCircle, Search, X } from 'lucide-react'
@@ -16,21 +17,36 @@ export default function QuickSearch() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [selectedTask, setSelectedTask] = useState(null)
+  const [mobileTriggerContainer, setMobileTriggerContainer] = useState(null)
   const inputRef = useRef(null)
   const dialogRef = useRef(null)
   const triggerRef = useRef(null)
+  const activeTriggerRef = useRef(null)
 
   const closeSearch = useCallback(() => {
     setIsOpen(false)
     setSearch('')
     setDebouncedSearch('')
-    triggerRef.current?.focus()
+    const trigger = activeTriggerRef.current ?? triggerRef.current
+    trigger?.focus()
+  }, [])
+
+  function openSearch(event) {
+    activeTriggerRef.current = event.currentTarget
+    setIsOpen(true)
+  }
+
+  useEffect(() => {
+    setMobileTriggerContainer(document.getElementById('mobile-quick-search-slot'))
   }, [])
 
   useEffect(() => {
     function handleShortcut(event) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        activeTriggerRef.current = document.activeElement === document.body
+          ? triggerRef.current
+          : document.activeElement
         setIsOpen(true)
       }
     }
@@ -122,22 +138,38 @@ export default function QuickSearch() {
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={openSearch}
         aria-label="Rechercher des projets et des tâches"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={isOpen ? 'quick-search-dialog' : undefined}
         aria-keyshortcuts="Control+K Meta+K"
-        className="fixed right-14 top-3 z-40 flex h-10 items-center justify-center gap-2 rounded-xl border border-surface bg-card px-2.5 text-muted shadow-sm transition hover:bg-surface hover:text-ink lg:right-6 lg:top-6 lg:px-3"
+        className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-surface mb-5 text-muted lg:shadow-sm transition hover:text-ink"
       >
         <Search size={18} aria-hidden="true" />
         <span className="hidden text-sm font-medium sm:inline">Rechercher</span>
         <kbd className="hidden rounded-md bg-surface px-1.5 py-0.5 text-xs text-muted lg:inline">Ctrl/⌘ K</kbd>
       </button>
 
-      {isOpen && (
+      {mobileTriggerContainer && createPortal(
+        <button
+          type="button"
+          onClick={openSearch}
+          aria-label="Rechercher des projets et des tâches"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? 'quick-search-dialog' : undefined}
+          aria-keyshortcuts="Control+K Meta+K"
+          className="flex size-10 items-center justify-center rounded-xl text-muted transition hover:bg-surface hover:text-ink"
+        >
+          <Search size={18} aria-hidden="true" />
+        </button>,
+        mobileTriggerContainer
+      )}
+
+      {isOpen && createPortal((
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4 pt-[10vh] backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-surface/50 p-4 pt-[10vh] backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeSearch()
           }}
@@ -258,17 +290,19 @@ export default function QuickSearch() {
             </div>
           </section>
         </div>
-      )}
+      ), document.body)}
 
-      {selectedTask && (
+      {selectedTask && createPortal(
         <TaskDetailModal
           taskId={selectedTask.id}
           projectId={selectedTask.projectId}
           onClose={() => {
             setSelectedTask(null)
-            triggerRef.current?.focus()
+            const trigger = activeTriggerRef.current ?? triggerRef.current
+            trigger?.focus()
           }}
-        />
+        />,
+        document.body
       )}
     </>
   )
