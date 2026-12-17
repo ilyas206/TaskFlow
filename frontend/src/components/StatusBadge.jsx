@@ -3,7 +3,7 @@ import { projectStatusLabels } from '../lib/labels'
 const styles = {
   planned: 'bg-surface text-muted',
   active: 'bg-brand-50 text-brand-600',
-  completed: 'bg-green-50 text-green-600',
+  completed: 'bg-green-50 text-green-700',
   archived: 'bg-surface text-ink',
 }
 

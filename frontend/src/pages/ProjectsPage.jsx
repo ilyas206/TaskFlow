@@ -14,9 +14,9 @@ export default function ProjectsPage() {
   const { isManager } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [showForm, setShowForm] = useState(false)
-  const [search, setSearch] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const search = searchParams.get('search') ?? ''
   const statusFilter = searchParams.get('filter') ?? ''
+  const [debouncedSearch, setDebouncedSearch] = useState(search)
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -52,13 +52,26 @@ export default function ProjectsPage() {
   }
 
   function setStatusFilter(value) {
-    setSearchParams(value ? { filter: value } : {})
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value) next.set('filter', value)
+      else next.delete('filter')
+      return next
+    })
+  }
+
+  function setProjectSearch(value) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value) next.set('search', value)
+      else next.delete('search')
+      return next
+    }, { replace: true })
   }
 
   function clearFilters() {
-    setSearch('')
     setDebouncedSearch('')
-    setStatusFilter('')
+    setSearchParams({})
   }
 
   return (
@@ -142,7 +155,7 @@ export default function ProjectsPage() {
             <input
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => setProjectSearch(event.target.value)}
               placeholder="Rechercher un projet..."
               aria-label="Rechercher un projet"
               className="w-full rounded-xl border border-gray-200 bg-card py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-500"

@@ -205,7 +205,7 @@ export default function ProjectDetailPage() {
               <p className="mt-4 text-4xl font-bold text-ink">{stats.progress}%</p>
               <p className="mt-1 text-xs lg:text-sm text-muted">des tâches sont terminées</p>
               <div className="mt-6">
-                <ProgressBar value={stats.progress} />
+                <ProgressBar value={stats.progress} label={`Avancement du projet ${project.name}`} />
               </div>
               <div className="mt-8">
                 <TaskBreakdown tasks={stats} />

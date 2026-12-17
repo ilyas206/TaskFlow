@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { columnKeys, columnsApi } from '../api/columns'
@@ -22,17 +23,18 @@ const SELECT = 'w-full rounded-xl border border-gray-200 px-2 lg:px-3 py-2 text-
 // editor is null (closed), 'new' (create form), or the task being edited.
 export default function ProjectBoard({ project }) {
   const { user, isManager } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [editor, setEditor] = useState(null)
   const [openTaskId, setOpenTaskId] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [columnToRename, setColumnToRename] = useState(null)
   const [columnName, setColumnName] = useState('')
-  const [search, setSearch] = useState('')
-  const [filterAssignee, setFilterAssignee] = useState('')
-  const [filterPriority, setFilterPriority] = useState('')
-  const [filterColumn, setFilterColumn] = useState('')
-  const [filterDueDate, setFilterDueDate] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const search = searchParams.get('search') ?? ''
+  const filterAssignee = searchParams.get('assignee') ?? ''
+  const filterPriority = searchParams.get('priority') ?? ''
+  const filterColumn = searchParams.get('board_column_id') ?? ''
+  const filterDueDate = searchParams.get('due_date') ?? ''
+  const [debouncedSearch, setDebouncedSearch] = useState(search)
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -164,13 +166,18 @@ export default function ProjectBoard({ project }) {
     requestDelete('column', column)
   }
 
+  function updateFilter(key, value, replace = false) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    }, { replace })
+  }
+
   function clearFilters() {
-    setSearch('')
     setDebouncedSearch('')
-    setFilterAssignee('')
-    setFilterPriority('')
-    setFilterColumn('')
-    setFilterDueDate('')
+    setSearchParams({})
   }
 
   const loadFailed = columnsQuery.isError || tasksQuery.isError
@@ -204,7 +211,7 @@ export default function ProjectBoard({ project }) {
                 <input
                   type="search"
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => updateFilter('search', event.target.value, true)}
                   placeholder="Rechercher une tâche..."
                   aria-label="Rechercher une tâche"
                   className="w-full rounded-xl border border-gray-200 py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:border-brand-500"
@@ -212,7 +219,7 @@ export default function ProjectBoard({ project }) {
               </label>
 
               <div className='grid grid-cols-2 lg:flex lg:w-auto w-full gap-1 mt-3'>
-                <select aria-label="Filtrer par employé assigné" value={filterAssignee} onChange={(e) => setFilterAssignee(e.target.value)} className={SELECT}>
+                <select aria-label="Filtrer par employé assigné" value={filterAssignee} onChange={(e) => updateFilter('assignee', e.target.value)} className={SELECT}>
                   <option value="">Tous les employés</option>
                   {project.members.map((member) => (
                     <option key={member.id} value={member.id}>
@@ -221,7 +228,7 @@ export default function ProjectBoard({ project }) {
                   ))}
                 </select>
 
-                <select aria-label="Filtrer par priorité" value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)} className={SELECT}>
+                <select aria-label="Filtrer par priorité" value={filterPriority} onChange={(e) => updateFilter('priority', e.target.value)} className={SELECT}>
                   <option value="">Toutes les priorités</option>
                   {Object.entries(priorityLabels).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -230,14 +237,14 @@ export default function ProjectBoard({ project }) {
                   ))}
                 </select>
 
-                <select aria-label="Filtrer par colonne" value={filterColumn} onChange={(e) => setFilterColumn(e.target.value)} className={SELECT}>
+                <select aria-label="Filtrer par colonne" value={filterColumn} onChange={(e) => updateFilter('board_column_id', e.target.value)} className={SELECT}>
                   <option value="">Toutes les colonnes</option>
                   {columns.map((column) => (
                     <option key={column.id} value={column.id}>{column.name}</option>
                   ))}
                 </select>
 
-                <select aria-label="Filtrer par échéance" value={filterDueDate} onChange={(e) => setFilterDueDate(e.target.value)} className={SELECT}>
+                <select aria-label="Filtrer par échéance" value={filterDueDate} onChange={(e) => updateFilter('due_date', e.target.value)} className={SELECT}>
                   <option value="">Toutes les échéances</option>
                   <option value="overdue">En retard</option>
                   <option value="upcoming">À venir</option>

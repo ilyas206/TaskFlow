@@ -57,7 +57,7 @@ export default function TaskActivity({
   return (
     <div className="flex min-h-0 flex-col gap-4">
       {isError && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           <span>Impossible d’actualiser l’activité.</span>
           <button
             type="button"
@@ -99,7 +99,7 @@ export default function TaskActivity({
                         }}
                         disabled={isSaving}
                         title="Modifier"
-                        aria-label="Modifier le commentaire"
+                        aria-label={`Modifier le commentaire de ${event.user?.name ?? 'cet utilisateur'}`}
                         className="text-brand-600 hover:text-brand-700 disabled:opacity-50"
                         >
                         <Pencil size={14} aria-hidden="true" />
@@ -111,7 +111,7 @@ export default function TaskActivity({
                             onClick={() => setConfirmDeleteId(event.id)}
                             disabled={isDeleting}
                             title="Supprimer"
-                            aria-label="Supprimer le commentaire"
+                            aria-label={`Supprimer le commentaire de ${event.user?.name ?? 'cet utilisateur'}`}
                             className="text-red-600 hover:text-red-700 disabled:opacity-50"
                         >
                         <Trash2 size={14} aria-hidden="true" />
@@ -128,9 +128,10 @@ export default function TaskActivity({
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       disabled={isSaving}
+                      aria-label={`Modifier le commentaire de ${event.user?.name ?? 'cet utilisateur'}`}
                       className="rounded-xl border border-gray-200 bg-card px-4 py-3 text-sm outline-none focus:border-brand-500"
                     />
-                    {error && <p className="text-xs text-red-600 sm:text-sm">{error}</p>}
+                    {error && <p role="alert" className="text-xs text-red-600 sm:text-sm">{error}</p>}
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"

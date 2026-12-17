@@ -39,11 +39,15 @@ class TaskController extends Controller
                 Rule::exists('board_columns', 'id')->where('project_id', $project->id),
             ],
             'due_date' => ['nullable', Rule::in(['overdue', 'upcoming', 'none'])],
-            'status' => ['nullable', Rule::in(['in_progress', 'overdue'])],
+            'status' => ['nullable', Rule::in(['not_started', 'in_progress', 'done', 'overdue'])],
         ]);
 
         $tasksQuery = $project->tasks()
-            ->with(['assignees:id,name,email', 'boardColumn:id,name,position,is_done'])
+            ->with([
+                'project:id,status',
+                'assignees:id,name,email',
+                'boardColumn:id,name,position,is_done',
+            ])
             ->orderBy('due_date');
 
         if (!empty($filters['assignee'])) {
@@ -66,7 +70,8 @@ class TaskController extends Controller
                 $tasksQuery
                     ->whereNotNull('due_date')
                     ->whereDate('due_date', '<', $today)
-                    ->whereHas('boardColumn', fn ($columnQuery) => $columnQuery->where('is_done', false));
+                    ->whereHas('boardColumn', fn ($columnQuery) => $columnQuery->where('is_done', false))
+                    ->whereHas('project', fn ($projectQuery) => $projectQuery->where('status', '!=', 'completed'));
             } elseif ($filters['due_date'] === 'upcoming') {
                 $tasksQuery
                     ->whereNotNull('due_date')
@@ -88,11 +93,11 @@ class TaskController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
-            'status' => ['nullable', Rule::in(['in_progress', 'overdue'])],
+            'status' => ['nullable', Rule::in(['not_started', 'in_progress', 'done', 'overdue'])],
         ]);
 
         $tasksQuery = Task::with([
-                'project:id,name',
+                'project:id,name,status',
                 'boardColumn:id,name,position,is_done',
                 'assignees:id,name,email',
             ])
@@ -112,11 +117,11 @@ class TaskController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
-            'status' => ['nullable', Rule::in(['in_progress', 'overdue'])],
+            'status' => ['nullable', Rule::in(['not_started', 'in_progress', 'done', 'overdue'])],
         ]);
 
         $tasksQuery = Task::with([
-                'project:id,name',
+                'project:id,name,status',
                 'boardColumn:id,name,position,is_done',
                 'assignees:id,name,email',
             ])
@@ -176,7 +181,9 @@ class TaskController extends Controller
             "Vous n'avez pas accès à cette tâche."
         );
 
-        return response()->json($this->withRelations($task->load('project:id,name,manager_id', 'project.manager:id,name')));
+        return response()->json($this->withRelations(
+            $task->load('project:id,name,manager_id,status', 'project.manager:id,name')
+        ));
     }
 
     public function update(Request $request, Task $task): JsonResponse
@@ -372,7 +379,8 @@ class TaskController extends Controller
             $tasksQuery
                 ->whereNotNull('due_date')
                 ->whereDate('due_date', '<', now()->toDateString())
-                ->whereHas('boardColumn', fn ($columnQuery) => $columnQuery->where('is_done', false));
+                ->whereHas('boardColumn', fn ($columnQuery) => $columnQuery->where('is_done', false))
+                ->whereHas('project', fn ($projectQuery) => $projectQuery->where('status', '!=', 'completed'));
         } elseif (($filters['status'] ?? '') === 'in_progress') {
             $tasksQuery
                 ->whereHas('boardColumn', function ($columnQuery) {
@@ -380,6 +388,12 @@ class TaskController extends Controller
                         ->where('is_done', false)
                         ->where('position', '!=', 1);
                 });
+        } elseif (($filters['status'] ?? '') === 'not_started') {
+            $tasksQuery->whereHas('boardColumn', fn ($columnQuery) =>
+                $columnQuery->where('is_done', false)->where('position', 1)
+            );
+        } elseif (($filters['status'] ?? '') === 'done') {
+            $tasksQuery->whereHas('boardColumn', fn ($columnQuery) => $columnQuery->where('is_done', true));
         }
     }
 
@@ -408,10 +422,12 @@ class TaskController extends Controller
 
     private function withRelations(Task $task): Task
     {
-        return $task->load([
+        $task->load([
             'assignees:id,name,email',
             'boardColumn:id,name,position,is_done',
         ]);
+
+        return $task->loadMissing('project:id,status');
     }
 
     private function ensureValidDates(Task $task): void
@@ -430,7 +446,7 @@ class TaskController extends Controller
             return;
         }
 
-        $task->loadMissing('project:id,name');
+        $task->loadMissing('project:id,name,status');
 
         User::whereIn('id', $userIds)
             ->where('id', '!=', $actor->id)
@@ -441,7 +457,7 @@ class TaskController extends Controller
     // Notifies every current assignee except the manager who changed the date
     private function notifyDueDateChanged(Task $task, User $actor): void
     {
-        $task->load(['project:id,name', 'assignees:id,name,email']);
+        $task->load(['project:id,name,status', 'assignees:id,name,email']);
 
         $task->assignees
             ->reject(fn (User $user) => $user->id === $actor->id)

@@ -8,6 +8,7 @@ import { formatDate } from '../lib/format'
 export default function NotificationBell() {
   const [open, setOpen] = useState(false)
   const panelRef = useRef(null)
+  const triggerRef = useRef(null)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -34,6 +35,20 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
+  useEffect(() => {
+    if (!open) return undefined
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [open])
+
   function handleOpenNotification(item) {
     if (!item.read) {
       markRead.mutate(item.id)
@@ -47,28 +62,39 @@ export default function NotificationBell() {
   return (
     <div ref={panelRef} className="fixed bottom-20 right-4 z-30 lg:bottom-6 lg:right-6">
       <button
+        ref={triggerRef}
+        type="button"
         onClick={() => setOpen((value) => !value)}
-        title="Notifications"
+        aria-label={`Notifications${unread > 0 ? `, ${unread} non lue${unread === 1 ? '' : 's'}` : ''}`}
+        aria-expanded={open}
+        aria-controls={open ? 'notifications-panel' : undefined}
         className={`relative rounded-xl p-3.5 ${open ? 'bg-surface text-ink' : 'bg-brand-600 text-brand-50 hover:bg-brand-700'} transition duration-350 shadow-lg`}
       >
-        {unread > 0 ? <BellRing size={20} /> : <Bell size={20} /> }
+        {unread > 0 ? <BellRing size={20} aria-hidden="true" /> : <Bell size={20} aria-hidden="true" /> }
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-semibold text-white">
+          <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-semibold text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute bottom-15 right-0 z-20 w-96 max-w-[calc(100vw-3rem)] overflow-hidden rounded-3xl bg-card shadow-[0_0_24px_rgba(0,0,0,0.2)]">
+        <div
+          id="notifications-panel"
+          role="region"
+          aria-labelledby="notifications-title"
+          className="absolute bottom-15 right-0 z-20 w-96 max-w-[calc(100vw-3rem)] overflow-hidden rounded-3xl bg-card shadow-[0_0_24px_rgba(0,0,0,0.2)]"
+        >
           <div className="flex items-center justify-between border-b border-surface px-5 py-4">
-            <h2 className="font-semibold text-ink">Notifications</h2>
+            <h2 id="notifications-title" className="font-semibold text-ink">Notifications</h2>
             {unread > 0 && (
               <button
+                type="button"
+                disabled={markAllRead.isPending}
                 onClick={() => markAllRead.mutate()}
-                className="text-xs font-semibold text-brand-500 hover:text-brand-700"
+                className="text-xs font-semibold text-brand-500 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Tout marquer comme lu
+                {markAllRead.isPending ? 'Mise à jour...' : 'Tout marquer comme lu'}
               </button>
             )}
           </div>
@@ -82,17 +108,20 @@ export default function NotificationBell() {
               {data?.items.map((item) => (
                 <li key={item.id}>
                   <button
+                    type="button"
                     onClick={() => handleOpenNotification(item)}
                     className={`flex w-full gap-3 px-5 py-4 text-left hover:bg-surface ${
                       item.read ? '' : 'bg-brand-50/50'
                     }`}
                   >
                     <span
+                      aria-hidden="true"
                       className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
                         item.read ? 'bg-transparent' : item.kind === 'due_soon' ? 'bg-red-500' : 'bg-brand-500'
                       }`}
                     />
                     <span className="min-w-0">
+                      {!item.read && <span className="sr-only">Non lue. </span>}
                       <span className="block text-sm font-semibold text-ink">{item.title}</span>
                       <span className="mt-0.5 block text-sm text-muted">{item.message}</span>
                       <span className="mt-1 block text-xs text-ink">{formatDate(item.created_at)}</span>

@@ -18,7 +18,7 @@ import tasksImg from '../assets/tasks_not_loaded.png'
 const priorityStyles = {
   low: 'bg-green-50 text-green-700',
   medium: 'bg-yellow-50 text-yellow-700',
-  high: 'bg-red-50 text-red-600',
+  high: 'bg-red-50 text-red-700',
 }
 
 // Task details on the left, comments and activity on the right
@@ -167,7 +167,7 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
           <div className="col-span-full row-span-full">
             {taskQuery.isError ?
               <div className="flex flex-col items-center justify-center py-10">
-                <img src={tasksImg} className="w-72 mb-5" />
+                <img src={tasksImg} alt="" aria-hidden="true" className="w-72 mb-5" />
                 <div className="flex gap-3">
                   <button
                     type="button"
@@ -314,7 +314,9 @@ export default function TaskDetailModal({ taskId, projectId, onClose }) {
 
               {canAct && (
                 <form onSubmit={handleSubmitComment} className="flex flex-col gap-2">
+                  <label htmlFor="task-comment" className="sr-only">Votre commentaire</label>
                   <textarea
+                    id="task-comment"
                     rows={1}
                     maxLength={2000}
                     value={comment}

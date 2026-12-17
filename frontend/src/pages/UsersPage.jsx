@@ -177,6 +177,7 @@ export default function UsersPage() {
                         <button
                         onClick={() => setEditor(user)}
                         title="Modifier"
+                        aria-label={`Modifier ${user.name}`}
                         className="rounded-lg p-2 text-muted hover:bg-surface hover:text-ink"
                         >
                         <Pencil size={16} />
@@ -188,6 +189,9 @@ export default function UsersPage() {
                         onClick={() => handleDelete(user)}
                         disabled={deleteMutation.isPending}
                         title="Supprimer"
+                        aria-label={deleteMutation.isPending
+                          ? `Suppression de ${user.name} en cours`
+                          : `Supprimer ${user.name}`}
                         className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
                       >
                         <Trash2 size={16} />

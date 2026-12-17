@@ -65,10 +65,11 @@ class Task extends Model
         ]);
     }
 
-    // Overdue means: the due date has passed, and the task is not in a done column
+    // Overdue means: the due date has passed, and neither the task nor its project is complete.
     public function getIsOverdueAttribute(): bool
     {
         return $this->due_date !== null
+            && $this->project?->status !== 'completed'
             && ! $this->boardColumn?->is_done
             && $this->due_date->copy()->endOfDay()->isPast();
     }

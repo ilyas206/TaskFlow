@@ -16,8 +16,14 @@ class SendDueSoonNotifications extends Command
     public function handle(): int
     {
         // Open tasks due within 48 hours (or already late), with their assignees and manager
-        $tasks = Task::with(['project:id,name,manager_id', 'project.manager:id,name', 'assignees:id,name'])
+        $tasks = Task::with([
+                'project:id,name,manager_id,status',
+                'project.manager:id,name',
+                'assignees:id,name',
+                'boardColumn:id,is_done',
+            ])
             ->whereHas('boardColumn', fn ($c) => $c->where('is_done', false))
+            ->whereHas('project', fn ($project) => $project->where('status', '!=', 'completed'))
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<=', now()->addDays(2)->toDateString())
             ->get();

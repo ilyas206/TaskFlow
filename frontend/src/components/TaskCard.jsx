@@ -7,7 +7,7 @@ import { getAvatarColor, initials } from '../lib/taskEvents'
 const priorityStyles = {
   low: 'bg-green-50 text-green-700',
   medium: 'bg-yellow-50 text-yellow-700',
-  high: 'bg-red-50 text-red-600',
+  high: 'bg-red-50 text-red-700',
 }
 
 // One card on the board. The card is draggable only when the user is allowed to move it.
@@ -27,7 +27,6 @@ export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, o
     <article
       ref={setNodeRef}
       style={style}
-      onClick={() => onOpen(task)}
       className={`flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm ${
         isDragging ? 'opacity-50' : ''
       }`}
@@ -35,10 +34,7 @@ export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, o
       <div className="flex items-start justify-between gap-2">
         <button
           type="button"
-          onClick={(event) => {
-            event.stopPropagation()
-            onOpen(task)
-          }}
+          onClick={() => onOpen(task)}
           className="min-w-0 text-left font-medium text-ink hover:text-brand-600"
         >
           {task.title}
@@ -50,7 +46,6 @@ export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, o
               ref={setActivatorNodeRef}
               {...attributes}
               {...listeners}
-              onClick={(event) => event.stopPropagation()}
               aria-label={`Déplacer la tâche ${task.title}`}
               title="Déplacer la tâche"
               className="cursor-grab touch-none rounded-lg p-1.5 text-muted hover:bg-surface hover:text-ink active:cursor-grabbing"
@@ -62,10 +57,7 @@ export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, o
             <>
               <button
                 type="button"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onEdit(task)
-                }}
+                onClick={() => onEdit(task)}
                 title="Modifier"
                 aria-label={`Modifier la tâche ${task.title}`}
                 className="rounded-lg p-1.5 text-muted hover:bg-surface hover:text-ink"
@@ -74,10 +66,7 @@ export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, o
               </button>
               <button
                 type="button"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onDelete(task)
-                }}
+                onClick={() => onDelete(task)}
                 title="Supprimer"
                 aria-label={`Supprimer la tâche ${task.title}`}
                 className="rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-red-600"
@@ -90,11 +79,12 @@ export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, o
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span title='priorité' className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${priorityStyles[task.priority]}`}>
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${priorityStyles[task.priority]}`}>
+          <span className="sr-only">Priorité : </span>
           {priorityLabels[task.priority]}
         </span>
         {task.is_overdue && (
-          <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">
+          <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
             En retard
           </span>
         )}
@@ -107,11 +97,12 @@ export default function TaskCard({ task, draggable, canManage, onOpen, onEdit, o
               <span
                 key={assignee.id ?? assignee.name}
                 title={assignee.name}
+                role="img"
                 aria-label={assignee.name}
                 className="flex size-7 items-center justify-center rounded-full text-xs font-semibold text-white"
                 style={{ backgroundColor: getAvatarColor(assignee.id ?? assignee.name) }}
               >
-                {initials(assignee.name)}
+                <span aria-hidden="true">{initials(assignee.name)}</span>
               </span>
             ))
           ) : (

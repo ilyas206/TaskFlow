@@ -21,6 +21,8 @@ export default function KanbanBoard({
   isAddingColumn,
   addColumnError,
 }) {
+  const [selectedColumnId, setSelectedColumnId] = useState('')
+
   // Pointer dragging activates after 6px; the keyboard sensor supports dragging from task handles.
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -30,6 +32,7 @@ export default function KanbanBoard({
   // Managers can move any task. Employees can move tasks they are assigned to.
   const canMoveTask = (task) =>
     isManager || task.assignees.some((assignee) => assignee.id === currentUserId)
+  const activeColumn = columns.find((column) => String(column.id) === selectedColumnId) ?? columns[0]
 
   function handleDragEnd({ active, over }) {
     if (!over) return
@@ -45,11 +48,34 @@ export default function KanbanBoard({
 
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+      {columns.length > 0 && (
+        <div className="mb-4 lg:hidden">
+          <label htmlFor="mobile-board-column" className="mb-2 block text-sm font-semibold text-ink">
+            Colonne
+          </label>
+          <select
+            id="mobile-board-column"
+            value={activeColumn?.id ?? ''}
+            onChange={(event) => setSelectedColumnId(event.target.value)}
+            className="w-full rounded-xl border border-gray-200 bg-card px-3 py-2.5 text-sm font-medium text-ink outline-none focus:border-brand-500"
+          >
+            {columns.map((column) => (
+              <option key={column.id} value={column.id}>
+                {column.name} ({tasks.filter((task) => task.board_column?.id === column.id).length})
+              </option>
+            ))}
+          </select>
+          <p className="mt-2 text-xs text-muted">
+            Pour déplacer une tâche, ouvrez ses détails et modifiez sa colonne.
+          </p>
+        </div>
+      )}
       <div className="flex items-start gap-4 overflow-x-auto pb-2">
         {columns.map((column) => (
           <KanbanColumn
             key={column.id}
             column={column}
+            mobileActive={column.id === activeColumn?.id}
             tasks={tasks.filter((task) => task.board_column?.id === column.id)}
             isManager={isManager}
             canMoveTask={canMoveTask}
@@ -85,7 +111,7 @@ function AddColumnForm({ onAdd, isSaving, error }) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex w-72 shrink-0 items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-gray-300 p-4 text-sm font-semibold text-muted hover:border-brand-500 hover:text-brand-600"
+        className="flex w-full shrink-0 items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-gray-300 p-4 text-sm font-semibold text-muted hover:border-brand-500 hover:text-brand-600 lg:w-72"
       >
         <Plus size={18} />
         Ajouter une colonne
@@ -110,19 +136,19 @@ function AddColumnForm({ onAdd, isSaving, error }) {
   function handleClose(){
     setOpen(false)
     setName('')
-    onCancel()
   }
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex w-72 shrink-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-sm"
+      className="flex w-full shrink-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-sm lg:w-72"
     >
       <input
         required
         autoFocus
         value={name}
         onChange={(event) => setName(event.target.value)}
+        aria-label="Nom de la colonne"
         placeholder="Nom de la colonne"
         className="rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
       />

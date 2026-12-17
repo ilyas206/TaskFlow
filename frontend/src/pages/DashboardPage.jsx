@@ -78,7 +78,7 @@ function ManagerDashboard() {
           <p className="mt-3 text-3xl font-bold text-ink sm:mt-4 sm:text-4xl">{tasks.progress}%</p>
           <p className="mt-1 text-xs lg:text-base text-muted">des tâches sont terminées</p>
           <div className="mt-4 sm:mt-6">
-            <ProgressBar value={tasks.progress} />
+            <ProgressBar value={tasks.progress} label="Avancement global des tâches" />
           </div>
           <div className="mt-6 sm:mt-8">
             <TaskBreakdown tasks={tasks} />
@@ -103,7 +103,11 @@ function ManagerDashboard() {
                     </div>
                     <span className={`shrink-0 text-xs font-semibold sm:text-sm ${project.progress === 100 ? 'text-green-600' : 'text-brand-600'}`}>{project.progress}%</span>
                   </div>
-                  <ProgressBar value={project.progress} className={project.progress === 100 ? 'bg-green-500' : 'bg-brand-500'} />
+                  <ProgressBar
+                    value={project.progress}
+                    label={`Avancement du projet ${project.name}`}
+                    className={project.progress === 100 ? 'bg-green-500' : 'bg-brand-500'}
+                  />
                 </li>
               ))}
             </ul>
@@ -140,7 +144,7 @@ function EmployeeDashboard() {
         <p className="mt-3 text-3xl font-bold text-ink sm:mt-4 sm:text-4xl">{tasks.progress}%</p>
         <p className="mt-1 text-sm text-muted">de mes tâches sont terminées</p>
         <div className="mt-4 sm:mt-6">
-          <ProgressBar value={tasks.progress} />
+          <ProgressBar value={tasks.progress} label="Avancement de mes tâches" />
         </div>
         <div className="mt-6 sm:mt-8">
           <TaskBreakdown tasks={tasks} />

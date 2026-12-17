@@ -9,14 +9,20 @@ import { useAuth } from '../context/AuthContext'
 import TaskEntity from '../components/TaskEntity'
 
 const INPUT = 'rounded-xl border border-gray-200 bg-card px-3 py-2.5 text-sm outline-none focus:border-brand-500'
+const statusLabels = {
+  not_started: 'Non commencées',
+  in_progress: 'En cours',
+  done: 'Terminées',
+  overdue: 'En retard',
+}
 
 export default function TasksPage() {
   const { isManager } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [search, setSearch] = useState('')
-  const [priorityFilter, setPriorityFilter] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const search = searchParams.get('search') ?? ''
+  const priorityFilter = searchParams.get('priority') ?? ''
   const selectedStatus = searchParams.get('filter') ?? ''
+  const [debouncedSearch, setDebouncedSearch] = useState(search)
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -59,18 +65,27 @@ export default function TasksPage() {
 
   const visibleTasks = tasks
 
-  function setStatusFilter(value) {
-    setSearchParams(value ? { filter: value } : {})
+  function updateSearchParam(key, value, replace = false) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    }, { replace })
   }
 
   function clearFilters() {
-    setSearch('')
     setDebouncedSearch('')
-    setPriorityFilter('')
-    setStatusFilter('')
+    setSearchParams({})
   }
 
   const hasFilters = Boolean(search || priorityFilter || selectedStatus)
+  const hasNoTasksWithoutFilters = tasks.length === 0 && !hasFilters
+  const emptyResultsMessage = hasNoTasksWithoutFilters
+    ? 'Aucune tâche à afficher pour le moment.'
+    : statusLabels[selectedStatus]
+      ? `Aucune tâche ${statusLabels[selectedStatus].toLowerCase()} ne correspond à ces critères.`
+      : 'Aucune tâche ne correspond à ces critères.'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
@@ -106,7 +121,7 @@ export default function TasksPage() {
               <input
                 type="search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => updateSearchParam('search', event.target.value, true)}
                 placeholder="Rechercher une tâche ou un projet..."
                 aria-label="Rechercher une tâche ou un projet"
                 className={`${INPUT} w-full pl-9`}
@@ -115,7 +130,7 @@ export default function TasksPage() {
             <select
               aria-label="Filtrer par priorité"
               value={priorityFilter}
-              onChange={(event) => setPriorityFilter(event.target.value)}
+              onChange={(event) => updateSearchParam('priority', event.target.value)}
               className={INPUT}
             >
               <option value="">Toutes les priorités</option>
@@ -126,11 +141,13 @@ export default function TasksPage() {
             <select
               aria-label="Filtrer par état"
               value={selectedStatus}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => updateSearchParam('filter', event.target.value)}
               className={INPUT}
             >
               <option value="">Tous les états</option>
+              <option value="not_started">Non commencées</option>
               <option value="in_progress">En cours</option>
+              <option value="done">Terminées</option>
               <option value="overdue">En retard</option>
             </select>
             {hasFilters && (
@@ -151,16 +168,16 @@ export default function TasksPage() {
           {visibleTasks.length === 0 ? (
             <section className="rounded-3xl bg-card p-8 text-center shadow-sm">
               <h2 className="text-base font-semibold text-ink">
-                {tasks.length === 0 ? 'Aucune tâche à afficher pour le moment.' : 'Aucune tâche ne correspond à ces critères.'}
+                {emptyResultsMessage}
               </h2>
               <p className="mt-2 text-sm text-muted">
-                {tasks.length === 0
+                {hasNoTasksWithoutFilters
                   ? isManager
                     ? 'Ouvrez un projet pour créer ses premières tâches.'
                     : 'Consultez vos projets ou demandez à votre responsable de vous assigner une tâche.'
                   : 'Essayez d’effacer ou de modifier vos filtres.'}
               </p>
-              {tasks.length === 0 ? (
+              {hasNoTasksWithoutFilters ? (
                 <Link
                   to="/projets"
                   className="mt-4 inline-flex rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-100"
@@ -170,11 +187,7 @@ export default function TasksPage() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearch('')
-                    setPriorityFilter('')
-                    setStatusFilter('')
-                  }}
+                  onClick={clearFilters}
                   className="mt-4 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-100"
                 >
                   Effacer les filtres

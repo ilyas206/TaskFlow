@@ -16,7 +16,7 @@ class TaskDueSoon extends Notification
 
     public function toArray(object $notifiable): array
     {
-        $overdue = $this->task->due_date->lt(today());
+        $overdue = $this->task->is_overdue;
 
         // The manager gets the assignees' names, so he knows whom to follow up with
         $isManager = $notifiable->id === $this->task->project->manager_id;

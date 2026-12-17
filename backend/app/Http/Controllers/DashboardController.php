@@ -91,7 +91,12 @@ class DashboardController extends Controller
              COUNT(*) FILTER (WHERE tasks.board_column_id NOT IN ({$done})
                                AND tasks.board_column_id NOT IN ({$firstColumn})) AS in_progress,
              COUNT(*) FILTER (WHERE tasks.due_date < ?
-                               AND tasks.board_column_id NOT IN ({$done})) AS overdue",
+                               AND tasks.board_column_id NOT IN ({$done})
+                               AND EXISTS (
+                                   SELECT 1 FROM projects
+                                   WHERE projects.id = tasks.project_id
+                                     AND projects.status <> 'completed'
+                               )) AS overdue",
             [today()->toDateString()]
         )->first();
 

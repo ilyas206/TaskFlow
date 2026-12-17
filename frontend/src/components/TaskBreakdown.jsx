@@ -22,20 +22,18 @@ export default function TaskBreakdown({ tasks }) {
                 {count} · {percent}%  
               </span>
             </div>
-            <ProgressBar value={percent} className={className} />
+            <ProgressBar value={percent} label={`${label} : ${count} tâche(s)`} className={className} />
           </>
         )
 
-        return key === 'in_progress' ? (
+        return (
           <Link
             key={key}
-            to="/taches?filter=in_progress"
+            to={`/taches?filter=${key}`}
             className="block rounded-lg transition hover:bg-brand-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {content}
           </Link>
-        ) : (
-          <div key={key}>{content}</div>
         )
       })}
     </div>
